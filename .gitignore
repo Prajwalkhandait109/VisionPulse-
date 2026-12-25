@@ -1,0 +1,86 @@
+# ─── Python ──────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg
+*.egg-info/
+.eggs/
+build/
+dist/
+*.manifest
+*.spec
+pip-log.txt
+pip-delete-this-directory.txt
+.python-version
+
+# ─── Virtual environments ────────────────────────────────────
+venv/
+env/
+ENV/
+.venv/
+.env.local
+
+# ─── Secrets & config ────────────────────────────────────────
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.crt
+secrets/
+
+# ─── Logs ────────────────────────────────────────────────────
+*.log
+logs/
+log/
+
+# ─── Database ────────────────────────────────────────────────
+*.db
+*.sqlite
+*.sqlite3
+data/
+dumps/
+
+# ─── IDE / Editor ────────────────────────────────────────────
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# ─── Test / coverage ─────────────────────────────────────────
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+.tox/
+.nox/
+.hypothesis/
+coverage.xml
+*.cover
+
+# ─── Type checking ───────────────────────────────────────────
+.mypy_cache/
+.pyre/
+.pytype/
+
+# ─── Jupyter ─────────────────────────────────────────────────
+.ipynb_checkpoints/
+
+# ─── Project-specific ────────────────────────────────────────
+snapshots/
+recordings/
+models/*.onnx
+models/*.pt
+models/*.weights
+clone/
+*.tmp
+*.bak
+
+# ─── OS ──────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+desktop.ini

@@ -1,0 +1,28 @@
+# AI Gateway — Python Dependencies (MySQL backend)
+
+# ── Web Framework ──────────────────────────────────────
+fastapi>=0.110.0
+uvicorn[standard]>=0.27.0
+python-multipart>=0.0.9
+
+# ── Database ───────────────────────────────────────────
+sqlalchemy>=2.0.0
+pymysql>=1.1.0
+cryptography>=42.0.0      # required by pymysql for AUTH caching_sha2_password
+
+# ── Auth ───────────────────────────────────────────────
+python-jose[cryptography]>=3.3.0
+bcrypt>=4.1.0
+
+# ── Utilities ──────────────────────────────────────────
+python-dotenv>=1.0.0
+loguru>=0.7.0
+pydantic>=2.6.0
+
+# ── System metrics (optional — gracefully skipped if absent) ──
+psutil>=5.9.0
+
+# Local AI inference (ONNX models in MODELS_DIR)
+numpy>=1.26.0
+opencv-python-headless>=4.9.0
+onnxruntime>=1.17.0

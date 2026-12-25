@@ -1,0 +1,3090 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Gateway — Control Panel</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+/* ═══════════════════════════════════════════════════════
+   CSS VARIABLES — RPi4 DARK THEME
+   ═══════════════════════════════════════════════════════ */
+:root {
+  --bg:           #06080f;
+  --bg-nav:       #0a0d16;
+  --surface:      #0d1117;
+  --surface2:     #151b27;
+  --surface3:     #1a2233;
+  --border:       #1e2736;
+  --border-light: #2d3a4f;
+  --text:         #c9d1d9;
+  --text-dim:     #6e7a8a;
+  --text-bright:  #f0f6fc;
+  --accent:       #58a6ff;
+  --accent-dim:   #1f3a5f;
+  --green:        #00ff41;
+  --green-dim:    #0a2a12;
+  --green-mid:    #1a4a2a;
+  --orange:       #ff6b35;
+  --orange-dim:   #2a1a0f;
+  --red:          #f85149;
+  --red-dim:      #3a1a1a;
+  --purple:       #bc8cff;
+  --purple-dim:   #2a1a4a;
+  --cyan:         #39d2c0;
+  --cyan-dim:     #0f2a26;
+  --yellow:       #ffdd4d;
+  --yellow-dim:   #2a2510;
+  --nav-w:        240px;
+  --header-h:     56px;
+  --radius:       10px;
+  --radius-sm:    6px;
+  --transition:   0.15s ease;
+  --font:         'Inter', -apple-system, sans-serif;
+  --mono:         'JetBrains Mono', monospace;
+}
+
+/* ═══════════════════════════════════════════════════════
+   RESET & BASE
+   ═══════════════════════════════════════════════════════ */
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+html { font-size: 14px; }
+body {
+  font-family: var(--font);
+  background: var(--bg);
+  color: var(--text);
+  display: flex;
+  min-height: 100vh;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--accent); text-decoration: none; }
+button { font-family: var(--font); cursor: pointer; border: none; outline: none; }
+
+/* ═══════════════════════════════════════════════════════
+   SIDEBAR NAVIGATION
+   ═══════════════════════════════════════════════════════ */
+.sidebar {
+  width: var(--nav-w);
+  background: var(--bg-nav);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  height: 100vh;
+  position: fixed;
+  z-index: 100;
+}
+
+.sidebar-brand {
+  padding: 18px 20px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.sidebar-brand .brand-icon {
+  width: 34px; height: 34px;
+  background: linear-gradient(135deg, var(--accent), var(--purple));
+  border-radius: 9px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px;
+}
+.sidebar-brand .brand-text {
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--text-bright);
+  line-height: 1.2;
+}
+.sidebar-brand .brand-sub {
+  font-size: 10px;
+  color: var(--text-dim);
+  font-weight: 500;
+}
+
+.sidebar-nav { flex: 1; padding: 12px 10px; overflow-y: auto; }
+.nav-section-label {
+  font-size: 9px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  color: var(--text-dim);
+  padding: 12px 12px 6px;
+}
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 8px;
+  color: var(--text-dim);
+  font-size: 13px;
+  font-weight: 500;
+  transition: all var(--transition);
+  cursor: pointer;
+  margin-bottom: 2px;
+}
+.nav-item:hover {
+  background: var(--surface2);
+  color: var(--text);
+}
+.nav-item.active {
+  background: var(--accent-dim);
+  color: var(--accent);
+}
+.nav-item .nav-icon {
+  width: 20px;
+  text-align: center;
+  font-size: 15px;
+  flex-shrink: 0;
+}
+.nav-item .nav-badge {
+  margin-left: auto;
+  font-size: 10px;
+  font-weight: 700;
+  background: var(--red-dim);
+  color: var(--red);
+  padding: 2px 7px;
+  border-radius: 10px;
+  min-width: 20px;
+  text-align: center;
+}
+
+/* System status in sidebar footer */
+.sidebar-footer {
+  padding: 14px 16px;
+  border-top: 1px solid var(--border);
+}
+.sys-stat {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  padding: 3px 0;
+}
+.sys-stat .label { color: var(--text-dim); }
+.sys-stat .value { color: var(--green); font-family: var(--mono); font-weight: 600; font-size: 11px; }
+.sys-stat .value.warn { color: var(--orange); }
+.sys-stat .value.critical { color: var(--red); }
+
+/* ═══════════════════════════════════════════════════════
+   MAIN CONTENT AREA
+   ═══════════════════════════════════════════════════════ */
+.main {
+  flex: 1;
+  margin-left: var(--nav-w);
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+/* Top header bar */
+.topbar {
+  height: var(--header-h);
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  padding: 0 24px;
+  gap: 16px;
+  flex-shrink: 0;
+}
+.topbar-title {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text-bright);
+}
+.topbar-breadcrumb {
+  font-size: 12px;
+  color: var(--text-dim);
+}
+.topbar-right {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.status-dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  display: inline-block;
+}
+.status-dot.online { background: var(--green); box-shadow: 0 0 6px var(--green); }
+.status-dot.offline { background: var(--red); }
+
+/* Content pages */
+.page { display: none; flex: 1; padding: 24px; overflow-y: auto; }
+.page.active { display: block; }
+
+/* ═══════════════════════════════════════════════════════
+   DASHBOARD PAGE
+   ═══════════════════════════════════════════════════════ */
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+  margin-bottom: 24px;
+}
+.stat-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  transition: border-color var(--transition);
+}
+.stat-card:hover { border-color: var(--border-light); }
+.stat-card .stat-icon {
+  width: 44px; height: 44px;
+  border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 20px;
+  flex-shrink: 0;
+}
+.stat-card .stat-value {
+  font-size: 24px;
+  font-weight: 800;
+  font-family: var(--mono);
+  line-height: 1;
+}
+.stat-card .stat-label {
+  font-size: 11px;
+  color: var(--text-dim);
+  font-weight: 600;
+  margin-top: 2px;
+}
+.stat-card .stat-trend {
+  font-size: 10px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  margin-top: 4px;
+}
+.trend-up { color: var(--green); }
+.trend-down { color: var(--red); }
+
+/* Camera grid */
+.camera-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
+  gap: 16px;
+}
+.camera-feed-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.camera-feed-header {
+  display: flex;
+  align-items: center;
+  padding: 10px 14px;
+  gap: 8px;
+  border-bottom: 1px solid var(--border);
+}
+.camera-feed-header .cam-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-bright);
+}
+.camera-feed-header .cam-status {
+  margin-left: auto;
+  font-size: 10px;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: 4px;
+}
+.cam-status.live { background: var(--green-dim); color: var(--green); }
+.cam-status.offline { background: var(--red-dim); color: var(--red); }
+
+/* The critical overlay container */
+.camera-viewport {
+  position: relative;
+  background: #000;
+  aspect-ratio: 16/9;
+  overflow: hidden;
+}
+.camera-viewport img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.camera-viewport canvas {
+  position: absolute;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  pointer-events: none;
+}
+.camera-viewport canvas.draw-mode {
+  pointer-events: all;
+  cursor: crosshair;
+}
+
+/* Overlay stats on camera */
+.cam-overlay-stats {
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  background: linear-gradient(transparent, rgba(0,0,0,0.85));
+  padding: 30px 12px 10px;
+  display: flex;
+  gap: 12px;
+}
+.cam-overlay-stat {
+  text-align: center;
+}
+.cam-overlay-stat .val {
+  font-family: var(--mono);
+  font-size: 18px;
+  font-weight: 800;
+}
+.cam-overlay-stat .lbl {
+  font-size: 9px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: rgba(255,255,255,0.5);
+}
+.cam-overlay-stat .val.in-count  { color: var(--green); }
+.cam-overlay-stat .val.out-count { color: var(--orange); }
+.cam-overlay-stat .val.head-count { color: var(--cyan); }
+.cam-overlay-stat .val.alert-count { color: var(--red); }
+
+/* Camera card footer actions */
+.camera-feed-actions {
+  display: flex;
+  padding: 8px 10px;
+  gap: 6px;
+  border-top: 1px solid var(--border);
+}
+
+/* ═══════════════════════════════════════════════════════
+   BUTTONS (COMMON)
+   ═══════════════════════════════════════════════════════ */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border-radius: var(--radius-sm);
+  font-size: 12px;
+  font-weight: 600;
+  transition: all var(--transition);
+  white-space: nowrap;
+}
+.btn-sm { padding: 5px 10px; font-size: 11px; }
+.btn-primary {
+  background: var(--accent);
+  color: #000;
+}
+.btn-primary:hover { background: #79b8ff; }
+.btn-ghost {
+  background: transparent;
+  color: var(--text-dim);
+  border: 1px solid var(--border);
+}
+.btn-ghost:hover {
+  background: var(--surface2);
+  color: var(--text);
+  border-color: var(--border-light);
+}
+.btn-success {
+  background: var(--green-mid);
+  color: var(--green);
+  border: 1px solid rgba(0,255,65,0.2);
+}
+.btn-success:hover { background: #1e5a32; }
+.btn-danger {
+  background: var(--red-dim);
+  color: var(--red);
+  border: 1px solid rgba(248,81,73,0.2);
+}
+.btn-danger:hover { background: #4a1a1a; }
+.btn-orange {
+  background: var(--orange-dim);
+  color: var(--orange);
+  border: 1px solid rgba(255,107,53,0.2);
+}
+.btn-orange:hover { background: #3a2a1a; }
+.btn-purple {
+  background: var(--purple-dim);
+  color: var(--purple);
+  border: 1px solid rgba(188,140,255,0.2);
+}
+
+/* ═══════════════════════════════════════════════════════
+   CAMERA CONFIG PAGE — DRAW TOOL
+   ═══════════════════════════════════════════════════════ */
+.config-layout {
+  display: grid;
+  grid-template-columns: 1fr 300px;
+  gap: 20px;
+  height: calc(100vh - var(--header-h) - 48px);
+}
+.config-canvas-area {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.config-canvas-toolbar {
+  display: flex;
+  align-items: center;
+  padding: 10px 14px;
+  gap: 8px;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.toolbar-divider {
+  width: 1px;
+  height: 24px;
+  background: var(--border);
+  margin: 0 4px;
+}
+.tool-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: var(--radius-sm);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-dim);
+  background: transparent;
+  border: 1px solid transparent;
+  transition: all var(--transition);
+}
+.tool-btn:hover {
+  background: var(--surface2);
+  color: var(--text);
+  border-color: var(--border);
+}
+.tool-btn.active {
+  background: var(--accent-dim);
+  color: var(--accent);
+  border-color: rgba(88,166,255,0.3);
+}
+.tool-btn.active-green {
+  background: var(--green-dim);
+  color: var(--green);
+  border-color: rgba(0,255,65,0.3);
+}
+.tool-btn.active-orange {
+  background: var(--orange-dim);
+  color: var(--orange);
+  border-color: rgba(255,107,53,0.3);
+}
+
+.config-canvas-viewport {
+  flex: 1;
+  position: relative;
+  background: #000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.config-canvas-viewport img {
+  max-width: 100%;
+  max-height: 100%;
+  display: block;
+}
+.config-canvas-viewport canvas {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+
+/* Config sidebar panel */
+.config-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.config-section {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.config-section-header {
+  display: flex;
+  align-items: center;
+  padding: 10px 14px;
+  gap: 8px;
+  border-bottom: 1px solid var(--border);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-bright);
+}
+.config-section-body {
+  padding: 12px 14px;
+}
+
+/* Shape list items */
+.shape-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  background: var(--surface2);
+  border-radius: var(--radius-sm);
+  margin-bottom: 6px;
+  font-size: 12px;
+}
+.shape-item .shape-icon {
+  width: 24px; height: 24px;
+  border-radius: 5px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px;
+  flex-shrink: 0;
+}
+.shape-item .shape-name {
+  font-weight: 600;
+  flex: 1;
+}
+.shape-item .shape-pts {
+  font-size: 10px;
+  color: var(--text-dim);
+  font-family: var(--mono);
+}
+.shape-item .shape-delete {
+  width: 22px; height: 22px;
+  border-radius: 5px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 12px;
+  color: var(--text-dim);
+  background: transparent;
+  cursor: pointer;
+  transition: all var(--transition);
+}
+.shape-item .shape-delete:hover {
+  background: var(--red-dim);
+  color: var(--red);
+}
+
+/* ═══════════════════════════════════════════════════════
+   CAMERAS LIST PAGE
+   ═══════════════════════════════════════════════════════ */
+.table-container {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.table-header-bar {
+  display: flex;
+  align-items: center;
+  padding: 14px 16px;
+  gap: 10px;
+  border-bottom: 1px solid var(--border);
+}
+.table-header-bar .title {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-bright);
+}
+.table-header-bar .count {
+  font-size: 11px;
+  color: var(--text-dim);
+  background: var(--surface2);
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-weight: 600;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+th {
+  text-align: left;
+  padding: 10px 16px;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: var(--text-dim);
+  background: var(--surface2);
+  border-bottom: 1px solid var(--border);
+}
+td {
+  padding: 10px 16px;
+  font-size: 13px;
+  border-bottom: 1px solid var(--border);
+}
+tr:last-child td { border-bottom: none; }
+tr:hover td { background: rgba(255,255,255,0.015); }
+
+.td-mono {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--text-dim);
+}
+.td-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* ═══════════════════════════════════════════════════════
+   EVENTS PAGE
+   ═══════════════════════════════════════════════════════ */
+.events-layout {
+  display: grid;
+  grid-template-columns: 1fr 320px;
+  gap: 20px;
+}
+.event-feed {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.event-feed-header {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.event-feed-header .live-dot {
+  width: 8px; height: 8px;
+  background: var(--red);
+  border-radius: 50%;
+  animation: pulse 1.5s infinite;
+}
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.3; }
+}
+.event-feed-body {
+  max-height: 600px;
+  overflow-y: auto;
+}
+.event-row {
+  display: grid;
+  grid-template-columns: 80px 60px 1fr 100px 50px;
+  align-items: center;
+  padding: 10px 16px;
+  gap: 10px;
+  border-bottom: 1px solid var(--border);
+  font-size: 12px;
+  transition: background var(--transition);
+}
+.event-row:hover { background: rgba(255,255,255,0.015); }
+.event-row.new {
+  animation: flashIn 0.5s ease;
+}
+@keyframes flashIn {
+  0% { background: rgba(88,166,255,0.15); }
+  100% { background: transparent; }
+}
+.event-time {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--text-dim);
+}
+.event-type-badge {
+  padding: 3px 8px;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 700;
+  text-align: center;
+}
+.event-type-badge.line { background: var(--green-dim); color: var(--green); }
+.event-type-badge.zone { background: var(--orange-dim); color: var(--orange); }
+.event-type-badge.count { background: var(--accent-dim); color: var(--accent); }
+.event-type-badge.head { background: var(--purple-dim); color: var(--purple); }
+.event-type-badge.in { background: var(--green-dim); color: var(--green); }
+.event-type-badge.out { background: var(--orange-dim); color: var(--orange); }
+
+/* Summary cards */
+.event-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.summary-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+}
+.summary-card .title {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: var(--text-dim);
+  margin-bottom: 10px;
+}
+
+/* ═══════════════════════════════════════════════════════
+   SETTINGS PAGE
+   ═══════════════════════════════════════════════════════ */
+.settings-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+.settings-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.settings-card-header {
+  display: flex;
+  align-items: center;
+  padding: 14px 16px;
+  gap: 10px;
+  border-bottom: 1px solid var(--border);
+}
+.settings-card-header .icon {
+  width: 32px; height: 32px;
+  border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 15px;
+}
+.settings-card-header .title {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-bright);
+}
+.settings-card-body { padding: 16px; }
+
+/* Form fields */
+.form-group {
+  margin-bottom: 14px;
+}
+.form-label {
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-dim);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 6px;
+}
+.form-input {
+  width: 100%;
+  padding: 8px 12px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 13px;
+  transition: border-color var(--transition);
+}
+.form-input:focus {
+  border-color: var(--accent);
+  outline: none;
+}
+.form-input::placeholder {
+  color: var(--text-dim);
+}
+select.form-input {
+  font-family: var(--font);
+  cursor: pointer;
+}
+
+/* Toggle switch */
+.toggle-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 0;
+}
+.toggle-label {
+  font-size: 13px;
+  font-weight: 500;
+}
+.toggle {
+  width: 40px; height: 22px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  position: relative;
+  cursor: pointer;
+  transition: background var(--transition);
+}
+.toggle.on {
+  background: var(--green-mid);
+  border-color: rgba(0,255,65,0.3);
+}
+.toggle .thumb {
+  width: 16px; height: 16px;
+  border-radius: 50%;
+  background: var(--text-dim);
+  position: absolute;
+  top: 2px; left: 2px;
+  transition: all var(--transition);
+}
+.toggle.on .thumb {
+  left: 20px;
+  background: var(--green);
+}
+
+/* ═══════════════════════════════════════════════════════
+   AI SERVICES PAGE
+   ═══════════════════════════════════════════════════════ */
+.ai-services-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 14px;
+}
+.ai-service-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+  transition: border-color var(--transition);
+}
+.ai-service-card:hover { border-color: var(--border-light); }
+.ai-service-card .svc-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.ai-service-card .svc-icon {
+  width: 36px; height: 36px;
+  border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px;
+}
+.ai-service-card .svc-name {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-bright);
+}
+.ai-service-card .svc-code {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--text-dim);
+}
+.ai-service-card .svc-desc {
+  font-size: 12px;
+  color: var(--text-dim);
+  margin-bottom: 12px;
+  line-height: 1.5;
+}
+.camera-chip-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 8px;
+}
+.camera-chip {
+  font-size: 10px;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: 4px;
+  background: var(--surface2);
+  color: var(--text-dim);
+  border: 1px solid var(--border);
+}
+.camera-chip.assigned {
+  background: var(--green-dim);
+  color: var(--green);
+  border-color: rgba(0,255,65,0.2);
+}
+
+/* ═══════════════════════════════════════════════════════
+   MODAL
+   ═══════════════════════════════════════════════════════ */
+.modal-overlay {
+  display: none;
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0,0,0,0.65);
+  z-index: 1000;
+  align-items: center;
+  justify-content: center;
+  backdrop-filter: blur(4px);
+}
+.modal-overlay.active { display: flex; }
+.modal {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  width: 480px;
+  max-height: 90vh;
+  overflow-y: auto;
+}
+.modal-header {
+  display: flex;
+  align-items: center;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--border);
+  gap: 10px;
+}
+.modal-header .title {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text-bright);
+}
+.modal-close {
+  margin-left: auto;
+  width: 28px; height: 28px;
+  border-radius: 6px;
+  display: flex; align-items: center; justify-content: center;
+  color: var(--text-dim);
+  background: transparent;
+  font-size: 16px;
+  cursor: pointer;
+  transition: all var(--transition);
+}
+.modal-close:hover { background: var(--red-dim); color: var(--red); }
+.modal-body { padding: 20px; }
+.modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 12px 20px;
+  border-top: 1px solid var(--border);
+}
+
+/* ═══════════════════════════════════════════════════════
+   DRAWING INSTRUCTIONS TOOLTIP
+   ═══════════════════════════════════════════════════════ */
+.draw-instructions {
+  position: absolute;
+  top: 12px; left: 12px;
+  background: rgba(13,17,23,0.92);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 14px;
+  font-size: 11px;
+  color: var(--text);
+  z-index: 10;
+  max-width: 260px;
+  line-height: 1.6;
+  display: none;
+}
+.draw-instructions.visible { display: block; }
+.draw-instructions .title {
+  font-weight: 700;
+  color: var(--text-bright);
+  margin-bottom: 4px;
+}
+.draw-instructions kbd {
+  font-family: var(--mono);
+  font-size: 10px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  padding: 1px 5px;
+  border-radius: 3px;
+  color: var(--accent);
+}
+
+/* ═══════════════════════════════════════════════════════
+   RPi4 SYSTEM MONITOR CARD
+   ═══════════════════════════════════════════════════════ */
+.rpi-monitor {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr 1fr;
+  gap: 10px;
+}
+.rpi-gauge {
+  text-align: center;
+  padding: 12px 8px;
+  background: var(--surface2);
+  border-radius: 8px;
+}
+.rpi-gauge .gauge-ring {
+  width: 56px; height: 56px;
+  border-radius: 50%;
+  margin: 0 auto 8px;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.rpi-gauge .gauge-value {
+  font-family: var(--mono);
+  font-size: 14px;
+  font-weight: 800;
+}
+.rpi-gauge .gauge-label {
+  font-size: 10px;
+  color: var(--text-dim);
+  font-weight: 600;
+}
+
+/* ═══════════════════════════════════════════════════════
+   SCROLLBAR
+   ═══════════════════════════════════════════════════════ */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--border-light); }
+
+/* ═══════════════════════════════════════════════════════
+   RESPONSIVE — MOBILE / TABLET
+   ═══════════════════════════════════════════════════════ */
+@media (max-width: 1024px) {
+  .stats-grid { grid-template-columns: repeat(2, 1fr); }
+  .config-layout { grid-template-columns: 1fr; }
+  .events-layout { grid-template-columns: 1fr; }
+  .settings-grid { grid-template-columns: 1fr; }
+  .rpi-monitor { grid-template-columns: 1fr 1fr; }
+}
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════════════
+     SIDEBAR
+     ═══════════════════════════════════════════════════════ -->
+<aside class="sidebar">
+  <div class="sidebar-brand">
+    <div class="brand-icon">🧠</div>
+    <div>
+      <div class="brand-text">AI Gateway</div>
+      <div class="brand-sub">RPi4 • v1.0.0</div>
+    </div>
+  </div>
+
+  <nav class="sidebar-nav">
+    <div class="nav-section-label">Main</div>
+    <div class="nav-item active" data-page="dashboard">
+      <span class="nav-icon">📊</span> Dashboard
+    </div>
+    <div class="nav-item" data-page="cameras">
+      <span class="nav-icon">📹</span> Cameras
+      <span class="nav-badge">4</span>
+    </div>
+    <div class="nav-item" data-page="configure">
+      <span class="nav-icon">🎯</span> Configure
+    </div>
+
+    <div class="nav-section-label">Analytics</div>
+    <div class="nav-item" data-page="ai-services">
+      <span class="nav-icon">⚡</span> AI Services
+    </div>
+    <div class="nav-item" data-page="events">
+      <span class="nav-icon">🔔</span> Events
+      <span class="nav-badge">12</span>
+    </div>
+
+    <div class="nav-section-label">System</div>
+    <div class="nav-item" data-page="settings">
+      <span class="nav-icon">⚙️</span> Settings
+    </div>
+    <div class="nav-item" data-page="cloud">
+      <span class="nav-icon">☁️</span> Cloud Sync
+    </div>
+  </nav>
+
+  <div class="sidebar-footer">
+    <div class="sys-stat"><span class="label">CPU</span><span class="value" id="nav-cpu">23%</span></div>
+    <div class="sys-stat"><span class="label">RAM</span><span class="value" id="nav-ram">1.2G / 4G</span></div>
+    <div class="sys-stat"><span class="label">Temp</span><span class="value warn" id="nav-temp">52°C</span></div>
+    <div class="sys-stat"><span class="label">Uptime</span><span class="value" id="nav-uptime">3d 14h</span></div>
+  </div>
+</aside>
+
+<!-- ═══════════════════════════════════════════════════════
+     MAIN CONTENT
+     ═══════════════════════════════════════════════════════ -->
+<div class="main">
+
+  <!-- Occupancy Alert Toast -->
+  <div id="occ-alert-banner" style="display:none; position:fixed; top:16px; right:16px; z-index:9999; background:var(--red); color:#fff; padding:10px 18px; border-radius:8px; font-size:13px; font-weight:600; box-shadow:0 4px 20px rgba(0,0,0,.5); max-width:340px;"></div>
+
+  <!-- Top Bar -->
+  <header class="topbar">
+    <span class="topbar-title" id="topbar-title">Dashboard</span>
+    <span class="topbar-breadcrumb" id="topbar-breadcrumb">Overview of all cameras and analytics</span>
+    <div class="topbar-right">
+      <span id="occ-alert-badge" style="display:none; background:var(--red); color:#fff; border-radius:20px; padding:3px 10px; font-size:11px; font-weight:700; margin-right:8px;">⚠ <span id="occ-alert-count">0</span> Alert(s)</span>
+      <span id="zone-alert-badge" style="display:none; background:#f85149; color:#fff; border-radius:20px; padding:3px 10px; font-size:11px; font-weight:700; margin-right:8px;">🚫 <span id="zone-alert-count">0</span> Zone</span>
+      <span id="sched-alert-badge" style="display:none; background:#d29922; color:#fff; border-radius:20px; padding:3px 10px; font-size:11px; font-weight:700; margin-right:8px;">🕐 <span id="sched-alert-count">0</span> Schedule</span>
+      <span style="font-size:12px; color:var(--text-dim); font-family:var(--mono);" id="clock">14:32:05 IST</span>
+      <span class="status-dot online"></span>
+      <span style="font-size:12px; color:var(--green); font-weight:600;">Online</span>
+    </div>
+  </header>
+
+  <!-- ═══════ PAGE: DASHBOARD ═══════ -->
+  <div class="page active" id="page-dashboard">
+
+    <!-- Stats Row -->
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-icon" style="background:var(--green-dim); color:var(--green);">📹</div>
+        <div>
+          <div class="stat-value" style="color:var(--green);" id="cameras-online">—</div>
+          <div class="stat-label">Cameras Online</div>
+          <div class="stat-trend trend-up">↑ All connected</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon" style="background:var(--accent-dim); color:var(--accent);">👤</div>
+        <div>
+          <div class="stat-value" style="color:var(--accent);" id="total-in">247</div>
+          <div class="stat-label">Total IN Today</div>
+          <div class="stat-trend trend-up">↑ 12% vs yesterday</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon" style="background:var(--orange-dim); color:var(--orange);">🚶</div>
+        <div>
+          <div class="stat-value" style="color:var(--orange);" id="total-out">189</div>
+          <div class="stat-label">Total OUT Today</div>
+          <div class="stat-trend trend-down">↓ 3% vs yesterday</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon" style="background:var(--red-dim); color:var(--red);">⚠️</div>
+        <div>
+          <div class="stat-value" style="color:var(--red);" id="total-alerts">—</div>
+          <div class="stat-label">Active Alerts</div>
+          <div class="stat-trend trend-down">↓ Zone breach × 2</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Camera Feeds Grid -->
+    <div class="camera-grid" id="camera-grid-dashboard">
+      <div style="color:var(--text-dim); font-size:13px; padding:20px;">Loading cameras…</div>
+    </div>
+  </div>
+
+  <!-- ═══════ PAGE: CAMERAS ═══════ -->
+  <div class="page" id="page-cameras">
+    <div style="display:flex; align-items:center; gap:10px; margin-bottom:20px;">
+      <h2 style="font-size:18px; font-weight:800; color:var(--text-bright);">Camera Management</h2>
+      <button class="btn btn-primary" onclick="openModal('add-camera-modal')">+ Add Camera</button>
+    </div>
+
+    <div class="table-container">
+      <div class="table-header-bar">
+        <span class="title">All Cameras</span>
+        <span class="count">4 cameras</span>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>Camera</th>
+            <th>Code</th>
+            <th>IP / RTSP</th>
+            <th>Channel</th>
+            <th>Status</th>
+            <th>AI Services</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="cameras-tbody">
+          <tr><td colspan="7" style="color:var(--text-dim); text-align:center; padding:20px;">Loading&hellip;</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ═══════ PAGE: CONFIGURE (DRAWING TOOL) ═══════ -->
+  <div class="page" id="page-configure">
+    <div class="config-layout">
+
+      <!-- Canvas area -->
+      <div class="config-canvas-area">
+        <div class="config-canvas-toolbar">
+          <select class="form-input" style="width:180px; padding:5px 8px; font-size:12px;" id="config-camera-select" onchange="onCameraSelectChange()">
+          </select>
+          <div class="toolbar-divider"></div>
+          <button class="tool-btn active" id="tool-select" onclick="setTool('select')">
+            🖱️ Select
+          </button>
+          <button class="tool-btn" id="tool-line" onclick="setTool('line')">
+            📏 Draw Line
+          </button>
+          <button class="tool-btn" id="tool-zone" onclick="setTool('zone')">
+            ⬡ Draw Zone
+          </button>
+          <div class="toolbar-divider"></div>
+          <button class="tool-btn" id="tool-freeze" onclick="freezeFrame()">
+            📸 Freeze Frame
+          </button>
+          <button class="tool-btn" onclick="clearAll()" style="margin-left:auto;">
+            🗑️ Clear All
+          </button>
+          <button class="btn btn-sm btn-primary" onclick="saveConfig()">
+            💾 Save Config
+          </button>
+        </div>
+
+        <div class="config-canvas-viewport" id="config-viewport">
+          <!-- Frozen snapshot goes here as background -->
+          <img id="config-bg-img" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1280' height='720'%3E%3Crect fill='%23111827' width='1280' height='720'/%3E%3Ctext x='640' y='340' text-anchor='middle' fill='%23334155' font-family='monospace' font-size='18'%3EClick %22Freeze Frame%22 to capture a snapshot%3C/text%3E%3Ctext x='640' y='370' text-anchor='middle' fill='%23334155' font-family='monospace' font-size='14'%3EThen draw lines and zones on the frozen image%3C/text%3E%3C/svg%3E" alt="Config Background" style="width:100%; height:100%; object-fit:contain;">
+          <canvas id="config-canvas" width="1280" height="720" style="width:100%; height:100%;"></canvas>
+
+          <!-- Drawing instructions overlay -->
+          <div class="draw-instructions" id="draw-help">
+            <div class="title" id="draw-help-title">Draw Line</div>
+            <div id="draw-help-text">
+              Click two points to define a crossing line.<br>
+              Objects crossing this line will be counted.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Config sidebar -->
+      <div class="config-panel">
+
+        <!-- Lines section -->
+        <div class="config-section">
+          <div class="config-section-header">
+            <span style="color:var(--green);">📏</span> Crossing Lines
+            <span class="count" style="margin-left:auto;">2</span>
+          </div>
+          <div class="config-section-body" id="lines-list">
+            <div class="shape-item">
+              <div class="shape-icon" style="background:var(--green-dim); color:var(--green);">L1</div>
+              <span class="shape-name" style="color:var(--green);">Entry Line</span>
+              <span class="shape-pts">2 pts</span>
+              <button class="shape-delete" onclick="deleteLine(0)">×</button>
+            </div>
+            <div class="shape-item">
+              <div class="shape-icon" style="background:var(--green-dim); color:var(--green);">L2</div>
+              <span class="shape-name" style="color:var(--green);">Exit Line</span>
+              <span class="shape-pts">2 pts</span>
+              <button class="shape-delete" onclick="deleteLine(1)">×</button>
+            </div>
+            <div style="font-size:11px; color:var(--text-dim); padding-top:4px;">
+              Tip: Lines detect IN/OUT direction based on crossing side
+            </div>
+          </div>
+        </div>
+
+        <!-- Zones section -->
+        <div class="config-section">
+          <div class="config-section-header">
+            <span style="color:var(--orange);">⬡</span> Detection Zones
+            <span class="count" style="margin-left:auto;">1</span>
+          </div>
+          <div class="config-section-body" id="zones-list">
+            <div class="shape-item">
+              <div class="shape-icon" style="background:var(--orange-dim); color:var(--orange);">Z1</div>
+              <span class="shape-name" style="color:var(--orange);">Restricted Area</span>
+              <span class="shape-pts">5 pts</span>
+              <button class="shape-delete" onclick="deleteZone(0)">×</button>
+            </div>
+            <div style="font-size:11px; color:var(--text-dim); padding-top:4px;">
+              Tip: Click to add vertices. Click near start point to close polygon.
+            </div>
+          </div>
+        </div>
+
+        <!-- Thresholds + Direction: populated dynamically per camera's AI services -->
+        <div id="config-ai-settings" class="config-section" style="display:none;">
+          <div class="config-section-header">
+            <span>⚙️</span> Camera Settings
+          </div>
+          <div class="config-section-body" id="config-ai-settings-body">
+            <!-- Rendered by renderConfigPanel() -->
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════ PAGE: AI SERVICES ═══════ -->
+  <div class="page" id="page-ai-services">
+    <div style="display:flex; align-items:center; gap:10px; margin-bottom:20px;">
+      <h2 style="font-size:18px; font-weight:800; color:var(--text-bright);">AI Services</h2>
+      <span style="font-size:12px; color:var(--text-dim);">Enable analytics per camera</span>
+    </div>
+
+    <div class="ai-services-grid" id="ai-services-grid">
+      <div style="color:var(--text-dim); font-size:13px; padding:20px;">Loading AI services&hellip;</div>
+    </div>
+  </div>
+
+  <!-- ═══════ PAGE: EVENTS ═══════ -->
+  <div class="page" id="page-events">
+    <div class="events-layout">
+
+      <!-- Event feed -->
+      <div class="event-feed">
+        <div class="event-feed-header">
+          <div class="live-dot"></div>
+          <span style="font-size:13px; font-weight:700; color:var(--text-bright);">Live Events</span>
+          <span style="font-size:11px; color:var(--text-dim); margin-left:auto;">Auto-updating via polling</span>
+          <div style="display:flex; gap:6px; margin-left:12px;">
+            <button class="btn btn-sm btn-ghost" style="border-color:var(--green); color:var(--green);" onclick="simulateEvent('IN')" title="Post a test PERSON_IN event to the API">▲ Sim IN</button>
+            <button class="btn btn-sm btn-ghost" style="border-color:var(--orange); color:var(--orange);" onclick="simulateEvent('OUT')" title="Post a test PERSON_OUT event to the API">▼ Sim OUT</button>
+          </div>
+        </div>
+        <div class="event-feed-body" id="event-list">
+          <div style="color:var(--text-dim); font-size:13px; padding:20px; text-align:center;">Loading events&hellip;</div>
+        </div>
+      </div>
+
+      <!-- Event summary sidebar -->
+      <div class="event-summary">
+        <div class="summary-card">
+          <div class="title">Today's Summary</div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+            <div style="text-align:center; padding:10px; background:var(--surface2); border-radius:8px;">
+              <div id="events-total-in" style="font-size:24px; font-weight:800; font-family:var(--mono); color:var(--green);">0</div>
+              <div style="font-size:10px; color:var(--text-dim); font-weight:600;">Total IN</div>
+            </div>
+            <div style="text-align:center; padding:10px; background:var(--surface2); border-radius:8px;">
+              <div id="events-total-out" style="font-size:24px; font-weight:800; font-family:var(--mono); color:var(--orange);">0</div>
+              <div style="font-size:10px; color:var(--text-dim); font-weight:600;">Total OUT</div>
+            </div>
+            <div style="text-align:center; padding:10px; background:var(--surface2); border-radius:8px;">
+              <div id="events-inside-now" style="font-size:24px; font-weight:800; font-family:var(--mono); color:var(--cyan);">0</div>
+              <div style="font-size:10px; color:var(--text-dim); font-weight:600;">Inside Now</div>
+            </div>
+            <div style="text-align:center; padding:10px; background:var(--surface2); border-radius:8px;">
+              <div id="events-total-alerts" style="font-size:24px; font-weight:800; font-family:var(--mono); color:var(--red);">0</div>
+              <div style="font-size:10px; color:var(--text-dim); font-weight:600;">Alerts</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="summary-card">
+          <div class="title">Events by Type</div>
+          <div style="display:flex; flex-direction:column; gap:8px;">
+            <div style="display:flex; align-items:center; gap:8px;">
+              <span class="event-type-badge in" style="min-width:50px;">IN</span>
+              <div style="flex:1; height:8px; background:var(--surface2); border-radius:4px; overflow:hidden;">
+                <div id="events-in-bar" style="width:0%; height:100%; background:var(--green); border-radius:4px;"></div>
+              </div>
+              <span id="events-in-type-count" style="font-size:11px; font-family:var(--mono); color:var(--text-dim);">0</span>
+            </div>
+            <div style="display:flex; align-items:center; gap:8px;">
+              <span class="event-type-badge out" style="min-width:50px;">OUT</span>
+              <div style="flex:1; height:8px; background:var(--surface2); border-radius:4px; overflow:hidden;">
+                <div id="events-out-bar" style="width:0%; height:100%; background:var(--orange); border-radius:4px;"></div>
+              </div>
+              <span id="events-out-type-count" style="font-size:11px; font-family:var(--mono); color:var(--text-dim);">0</span>
+            </div>
+            <div style="display:flex; align-items:center; gap:8px;">
+              <span class="event-type-badge count" style="min-width:50px;">COUNT</span>
+              <div style="flex:1; height:8px; background:var(--surface2); border-radius:4px; overflow:hidden;">
+                <div style="width:45%; height:100%; background:var(--accent); border-radius:4px;"></div>
+              </div>
+              <span style="font-size:11px; font-family:var(--mono); color:var(--text-dim);">186</span>
+            </div>
+            <div style="display:flex; align-items:center; gap:8px;">
+              <span class="event-type-badge head" style="min-width:50px;">HEAD</span>
+              <div style="flex:1; height:8px; background:var(--surface2); border-radius:4px; overflow:hidden;">
+                <div style="width:15%; height:100%; background:var(--purple); border-radius:4px;"></div>
+              </div>
+              <span style="font-size:11px; font-family:var(--mono); color:var(--text-dim);">48</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="summary-card">
+          <div class="title">Cloud Sync</div>
+          <div style="display:flex; align-items:center; gap:8px; margin-bottom:8px;">
+            <span class="status-dot online"></span>
+            <span style="font-size:12px; color:var(--green); font-weight:600;">Connected</span>
+          </div>
+          <div style="font-size:11px; color:var(--text-dim);">
+            <div style="display:flex; justify-content:space-between; padding:4px 0;">
+              <span>Pushed today</span>
+              <span style="font-family:var(--mono); color:var(--text);">412</span>
+            </div>
+            <div style="display:flex; justify-content:space-between; padding:4px 0;">
+              <span>Pending</span>
+              <span style="font-family:var(--mono); color:var(--orange);">3</span>
+            </div>
+            <div style="display:flex; justify-content:space-between; padding:4px 0;">
+              <span>Failed</span>
+              <span style="font-family:var(--mono); color:var(--red);">0</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ═══════ PAGE: SETTINGS ═══════ -->
+  <div class="page" id="page-settings">
+    <h2 style="font-size:18px; font-weight:800; color:var(--text-bright); margin-bottom:20px;">System Settings</h2>
+
+    <div class="settings-grid">
+
+      <!-- Panel Info -->
+      <div class="settings-card">
+        <div class="settings-card-header">
+          <div class="icon" style="background:var(--accent-dim); color:var(--accent);">📋</div>
+          <span class="title">Panel Info</span>
+        </div>
+        <div class="settings-card-body">
+          <div class="form-group">
+            <label class="form-label">Panel Number</label>
+            <input class="form-input" id="panel-number" value="" placeholder="Loading..." readonly>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Panel Name</label>
+            <input class="form-input" id="panel-name" value="" placeholder="Loading...">
+          </div>
+          <div class="form-group">
+            <label class="form-label">MAC Address</label>
+            <input class="form-input" id="panel-mac" value="" placeholder="Loading..." readonly>
+          </div>
+          <button class="btn btn-primary" style="width:100%; margin-top:4px;" onclick="savePanelInfo()">Save Panel Info</button>
+        </div>
+      </div>
+
+      <!-- RPi4 System Monitor -->
+      <div class="settings-card">
+        <div class="settings-card-header">
+          <div class="icon" style="background:var(--green-dim); color:var(--green);">🍓</div>
+          <span class="title">Raspberry Pi 4 — System Monitor</span>
+        </div>
+        <div class="settings-card-body">
+          <div class="rpi-monitor">
+            <div class="rpi-gauge">
+              <div class="gauge-ring" style="background: conic-gradient(var(--green) 0% 23%, var(--surface2) 23% 100%);">
+                <div class="gauge-value" style="color:var(--green);">23%</div>
+              </div>
+              <div class="gauge-label">CPU</div>
+            </div>
+            <div class="rpi-gauge">
+              <div class="gauge-ring" style="background: conic-gradient(var(--accent) 0% 31%, var(--surface2) 31% 100%);">
+                <div class="gauge-value" style="color:var(--accent);">31%</div>
+              </div>
+              <div class="gauge-label">RAM</div>
+            </div>
+            <div class="rpi-gauge">
+              <div class="gauge-ring" style="background: conic-gradient(var(--orange) 0% 52%, var(--surface2) 52% 100%);">
+                <div class="gauge-value" style="color:var(--orange);">52°C</div>
+              </div>
+              <div class="gauge-label">Temp</div>
+            </div>
+            <div class="rpi-gauge">
+              <div class="gauge-ring" style="background: conic-gradient(var(--purple) 0% 44%, var(--surface2) 44% 100%);">
+                <div class="gauge-value" style="color:var(--purple);">44%</div>
+              </div>
+              <div class="gauge-label">Disk</div>
+            </div>
+          </div>
+          <div style="margin-top:14px; font-size:11px; color:var(--text-dim);">
+            <div style="display:flex; justify-content:space-between; padding:4px 0; border-bottom:1px solid var(--border);">
+              <span>Model</span><span style="color:var(--text); font-family:var(--mono);">RPi 4B (4GB)</span>
+            </div>
+            <div style="display:flex; justify-content:space-between; padding:4px 0; border-bottom:1px solid var(--border);">
+              <span>OS</span><span style="color:var(--text); font-family:var(--mono);">Raspberry Pi OS 64-bit</span>
+            </div>
+            <div style="display:flex; justify-content:space-between; padding:4px 0; border-bottom:1px solid var(--border);">
+              <span>Kernel</span><span style="color:var(--text); font-family:var(--mono);">6.6.31-v8+ aarch64</span>
+            </div>
+            <div style="display:flex; justify-content:space-between; padding:4px 0;">
+              <span>Uptime</span><span style="color:var(--green); font-family:var(--mono);">3d 14h 22m</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Cloud Integration -->
+      <div class="settings-card">
+        <div class="settings-card-header">
+          <div class="icon" style="background:var(--purple-dim); color:var(--purple);">☁️</div>
+          <span class="title">Cloud Integration</span>
+        </div>
+        <div class="settings-card-body">
+          <div class="form-group">
+            <label class="form-label">Cloud Name</label>
+            <input class="form-input" id="cloud-name" value="" placeholder="Loading...">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Protocol</label>
+            <select class="form-input" id="cloud-protocol">
+              <option>MQTT</option>
+              <option>HTTPS</option>
+              <option>WebSocket</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Server URL</label>
+            <input class="form-input" id="cloud-url" value="" placeholder="Loading...">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Port</label>
+            <input class="form-input" id="cloud-port" type="number" value="">
+          </div>
+          <button class="btn btn-primary" style="width:100%; margin-top:8px;" onclick="saveCloudConfig()">Save Cloud Config</button>
+        </div>
+      </div>
+
+      <!-- Schedule Restrictions -->
+      <div class="settings-card" style="grid-column: span 2;">
+        <div class="settings-card-header">
+          <div class="icon" style="background:rgba(248,81,73,.15); color:#f85149;">🕐</div>
+          <span class="title">Schedule Restrictions</span>
+          <span style="margin-left:auto; font-size:11px; color:var(--text-dim);">Alert when activity is detected during restricted hours</span>
+        </div>
+        <div class="settings-card-body">
+          <!-- Add schedule form -->
+          <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end; padding-bottom:14px; border-bottom:1px solid var(--border); margin-bottom:14px;">
+            <div class="form-group" style="margin:0; min-width:140px;">
+              <label class="form-label">Name</label>
+              <input class="form-input" id="sched-name" placeholder="e.g. Night Restriction">
+            </div>
+            <div class="form-group" style="margin:0; width:110px;">
+              <label class="form-label">Start Time</label>
+              <input class="form-input" id="sched-start" type="time" value="21:00">
+            </div>
+            <div class="form-group" style="margin:0; width:110px;">
+              <label class="form-label">End Time</label>
+              <input class="form-input" id="sched-end" type="time" value="07:00">
+            </div>
+            <div class="form-group" style="margin:0;">
+              <label class="form-label">Days</label>
+              <div style="display:flex; gap:4px;" id="sched-days">
+                <label style="font-size:11px;"><input type="checkbox" value="0" checked> Mon</label>
+                <label style="font-size:11px;"><input type="checkbox" value="1" checked> Tue</label>
+                <label style="font-size:11px;"><input type="checkbox" value="2" checked> Wed</label>
+                <label style="font-size:11px;"><input type="checkbox" value="3" checked> Thu</label>
+                <label style="font-size:11px;"><input type="checkbox" value="4" checked> Fri</label>
+                <label style="font-size:11px;"><input type="checkbox" value="5" checked> Sat</label>
+                <label style="font-size:11px;"><input type="checkbox" value="6" checked> Sun</label>
+              </div>
+            </div>
+            <button class="btn btn-sm btn-primary" onclick="addSchedule()" style="white-space:nowrap;">＋ Add Schedule</button>
+          </div>
+          <!-- Schedule list -->
+          <div id="sched-list" style="display:flex; flex-direction:column; gap:8px;">
+            <div style="color:var(--text-dim); font-size:12px;">Loading schedules…</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Network -->
+      <div class="settings-card">
+        <div class="settings-card-header">
+          <div class="icon" style="background:var(--cyan-dim); color:var(--cyan);">🌐</div>
+          <span class="title">Network</span>
+        </div>
+        <div class="settings-card-body">
+          <div style="font-size:11px; color:var(--text-dim);">
+            <div style="display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px solid var(--border);">
+              <span>IP Address</span><span style="color:var(--text); font-family:var(--mono);">192.168.1.50</span>
+            </div>
+            <div style="display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px solid var(--border);">
+              <span>Gateway</span><span style="color:var(--text); font-family:var(--mono);">192.168.1.1</span>
+            </div>
+            <div style="display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px solid var(--border);">
+              <span>DNS</span><span style="color:var(--text); font-family:var(--mono);">8.8.8.8</span>
+            </div>
+            <div style="display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px solid var(--border);">
+              <span>Interface</span><span style="color:var(--text); font-family:var(--mono);">eth0</span>
+            </div>
+            <div style="display:flex; justify-content:space-between; padding:6px 0;">
+              <span>API Port</span><span style="color:var(--accent); font-family:var(--mono);">http://192.168.1.50:8000</span>
+            </div>
+          </div>
+          <div style="margin-top:12px; display:flex; gap:6px;">
+            <button class="btn btn-sm btn-ghost" style="flex:1;">🔄 Refresh</button>
+            <button class="btn btn-sm btn-danger" style="flex:1;">🔁 Restart</button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ═══════ PAGE: CLOUD SYNC ═══════ -->
+  <div class="page" id="page-cloud">
+    <h2 style="font-size:18px; font-weight:800; color:var(--text-bright); margin-bottom:20px;">Cloud Sync Status</h2>
+    <div class="table-container">
+      <div class="table-header-bar">
+        <span class="title">Push History</span>
+        <span class="count">Last 24h</span>
+        <button class="btn btn-sm btn-ghost" style="margin-left:auto;">🔄 Refresh</button>
+      </div>
+      <table>
+        <thead>
+          <tr><th>Time</th><th>Event Type</th><th>Camera</th><th>Status</th><th>Latency</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="td-mono">14:31:52</td>
+            <td><span class="event-type-badge line">LINE</span></td>
+            <td>CAM-01</td>
+            <td><span style="color:var(--green); font-weight:600;">✓ Pushed</span></td>
+            <td class="td-mono">42ms</td>
+          </tr>
+          <tr>
+            <td class="td-mono">14:31:48</td>
+            <td><span class="event-type-badge zone">ZONE</span></td>
+            <td>CAM-03</td>
+            <td><span style="color:var(--green); font-weight:600;">✓ Pushed</span></td>
+            <td class="td-mono">38ms</td>
+          </tr>
+          <tr>
+            <td class="td-mono">14:31:33</td>
+            <td><span class="event-type-badge line">LINE</span></td>
+            <td>CAM-02</td>
+            <td><span style="color:var(--green); font-weight:600;">✓ Pushed</span></td>
+            <td class="td-mono">45ms</td>
+          </tr>
+          <tr>
+            <td class="td-mono">14:30:12</td>
+            <td><span class="event-type-badge zone">ZONE</span></td>
+            <td>CAM-03</td>
+            <td><span style="color:var(--orange); font-weight:600;">⟳ Retry</span></td>
+            <td class="td-mono">—</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div><!-- /main -->
+
+<!-- ═══════ LOGIN MODAL ═══════ -->
+<div class="modal-overlay active" id="login-modal">
+  <div class="modal" style="width:380px;">
+    <div class="modal-header">
+      <span style="font-size:18px;">🔐</span>
+      <span class="title">Sign In to AI Gateway</span>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">Username</label>
+        <input class="form-input" id="login-username" autocomplete="username" placeholder="admin">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Password</label>
+        <input class="form-input" type="password" id="login-password" autocomplete="current-password" placeholder="••••••••">
+      </div>
+      <div id="login-error" style="color:var(--red); font-size:12px; min-height:16px;"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-primary" style="width:100%;" id="login-btn" onclick="doLogin()">Sign In</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════ ADD CAMERA MODAL ═══════ -->
+<div class="modal-overlay" id="add-camera-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <span style="font-size:18px;">📹</span>
+      <span class="title">Add Camera</span>
+      <button class="modal-close" onclick="closeModal('add-camera-modal')">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">Camera Name</label>
+        <input class="form-input" id="add-cam-name" placeholder="e.g. Main Entrance">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Camera Code</label>
+        <input class="form-input" id="add-cam-code" placeholder="e.g. CAM-05" style="text-transform:uppercase;">
+      </div>
+      <div class="form-group">
+        <label class="form-label">IP Address</label>
+        <input class="form-input" id="add-cam-ip" placeholder="192.168.1.xxx">
+      </div>
+      <div class="form-group">
+        <label class="form-label">RTSP URL</label>
+        <input class="form-input" id="add-cam-rtsp" placeholder="rtsp://user:pass@192.168.1.xxx:554/stream1">
+      </div>
+      <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px;">
+        <div class="form-group">
+          <label class="form-label">Channel</label>
+          <input class="form-input" id="add-cam-channel" type="number" value="1" min="1">
+        </div>
+        <div class="form-group">
+          <label class="form-label">RTSP Port</label>
+          <input class="form-input" id="add-cam-port" type="number" value="554">
+        </div>
+        <div class="form-group">
+          <label class="form-label">HTTP Port</label>
+          <input class="form-input" id="add-cam-http" type="number" value="80">
+        </div>
+      </div>
+      <div id="add-cam-error" style="color:var(--red); font-size:12px; min-height:16px;"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('add-camera-modal')">Cancel</button>
+      <button class="btn btn-primary" onclick="submitAddCamera()">Add Camera</button>
+    </div>
+  </div>
+</div>
+
+
+<!-- ═══════════════════════════════════════════════════════
+     JAVASCRIPT — LIGHTWEIGHT, RPi4-OPTIMIZED
+     ═══════════════════════════════════════════════════════ -->
+<script>
+/* ════════ NAVIGATION ════════ */
+const pages = {
+  dashboard:    { title: 'Dashboard',     desc: 'Overview of all cameras and analytics' },
+  cameras:      { title: 'Cameras',       desc: 'Manage camera connections and RTSP streams' },
+  configure:    { title: 'Configure',     desc: 'Draw lines and zones on camera feeds' },
+  'ai-services':{ title: 'AI Services',   desc: 'Enable and configure analytics per camera' },
+  events:       { title: 'Events',        desc: 'Live event feed and historical data' },
+  settings:     { title: 'Settings',      desc: 'Panel info, system monitor, network config' },
+  cloud:        { title: 'Cloud Sync',    desc: 'Cloud push status and history' },
+};
+
+function navigateTo(pageId) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  const page = document.getElementById('page-' + pageId);
+  if (page) page.classList.add('active');
+  const nav = document.querySelector(`.nav-item[data-page="${pageId}"]`);
+  if (nav) nav.classList.add('active');
+  const info = pages[pageId];
+  if (info) {
+    document.getElementById('topbar-title').textContent = info.title;
+    document.getElementById('topbar-breadcrumb').textContent = info.desc;
+  }
+  if (pageId === 'configure') { initConfigCanvas(); populateConfigCameraSelect(); }
+  else if (pageId === 'cameras') loadCameras();
+  else if (pageId === 'ai-services') loadAIServices();
+  else if (pageId === 'events') loadEvents();
+  else if (pageId === 'settings') { loadSettings(); loadScheduleList(); }
+  else if (pageId === 'dashboard') loadDashboard();
+}
+
+document.querySelectorAll('.nav-item').forEach(item => {
+  item.addEventListener('click', () => navigateTo(item.dataset.page));
+});
+
+/* ════════ CLOCK ════════ */
+function updateClock() {
+  const now = new Date();
+  document.getElementById('clock').textContent =
+    now.toLocaleTimeString('en-IN', { hour12: false, timeZone: 'Asia/Kolkata' }) + ' IST';
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+/* ════════ MODAL ════════ */
+function openModal(id) { document.getElementById(id).classList.add('active'); }
+function closeModal(id) { document.getElementById(id).classList.remove('active'); }
+
+/* ════════════════════════════════════════════════════════
+   CANVAS DRAWING ENGINE — 0 DEPENDENCIES
+   ════════════════════════════════════════════════════════ */
+const state = {
+  tool: 'select',        // 'select' | 'line' | 'zone'
+  lines: [],             // [[{x,y},{x,y}], ...]
+  zones: [],             // [[{x,y},{x,y},{x,y},...], ...]
+  zoneRestricted: [],    // [bool, ...] — parallel to zones; true = restricted zone
+  zoneNames: [],         // [string, ...] — optional label per zone
+  current: [],           // In-progress points
+  mousePos: null,        // For live preview
+  frozen: false,
+};
+
+let configCanvas, configCtx, bgImg;
+
+function initConfigCanvas() {
+  configCanvas = document.getElementById('config-canvas');
+  configCtx = configCanvas.getContext('2d');
+  bgImg = document.getElementById('config-bg-img');
+
+  // Remove old listeners (prevent duplicates)
+  configCanvas.replaceWith(configCanvas.cloneNode(true));
+  configCanvas = document.getElementById('config-canvas');
+  configCtx = configCanvas.getContext('2d');
+
+  configCanvas.addEventListener('click', onCanvasClick);
+  configCanvas.addEventListener('mousemove', onCanvasMove);
+  configCanvas.addEventListener('touchstart', onCanvasTouch, { passive: false });
+
+  // Draw demo shapes
+  if (state.lines.length === 0) {
+    state.lines = [
+      [{ x: 200, y: 300 }, { x: 900, y: 300 }],
+      [{ x: 200, y: 500 }, { x: 900, y: 500 }],
+    ];
+    state.zones = [
+      [{ x: 950, y: 150 }, { x: 1150, y: 150 }, { x: 1150, y: 450 }, { x: 1050, y: 500 }, { x: 950, y: 400 }],
+    ];
+    state.zoneRestricted = [false];
+    state.zoneNames = ['Zone 1'];
+  }
+  redrawCanvas();
+}
+
+function getCanvasPos(e) {
+  const rect = configCanvas.getBoundingClientRect();
+  const scaleX = configCanvas.width / rect.width;
+  const scaleY = configCanvas.height / rect.height;
+  return {
+    x: (e.clientX - rect.left) * scaleX,
+    y: (e.clientY - rect.top) * scaleY,
+  };
+}
+
+function onCanvasClick(e) {
+  if (state.tool === 'select') return;
+  const pos = getCanvasPos(e);
+
+  if (state.tool === 'line') {
+    state.current.push(pos);
+    if (state.current.length === 2) {
+      state.lines.push([...state.current]);
+      state.current = [];
+      setTool('select');
+      updateShapeLists();
+    }
+  } else if (state.tool === 'zone') {
+    if (state.current.length > 2) {
+      const start = state.current[0];
+      if (Math.hypot(pos.x - start.x, pos.y - start.y) < 20) {
+        state.zones.push([...state.current]);
+        state.zoneRestricted.push(false);
+        state.zoneNames.push('');
+        state.current = [];
+        setTool('select');
+        updateShapeLists();
+        redrawCanvas();
+        return;
+      }
+    }
+    state.current.push(pos);
+  }
+  redrawCanvas();
+}
+
+function onCanvasMove(e) {
+  state.mousePos = getCanvasPos(e);
+  if (state.current.length > 0) redrawCanvas();
+}
+
+function onCanvasTouch(e) {
+  e.preventDefault();
+  const touch = e.touches[0];
+  const rect = configCanvas.getBoundingClientRect();
+  onCanvasClick({
+    clientX: touch.clientX,
+    clientY: touch.clientY,
+  });
+}
+
+function setTool(tool) {
+  state.tool = tool;
+  state.current = [];
+
+  // Update toolbar buttons
+  document.querySelectorAll('.tool-btn').forEach(b => {
+    b.classList.remove('active', 'active-green', 'active-orange');
+  });
+  const btnMap = { select: 'tool-select', line: 'tool-line', zone: 'tool-zone' };
+  const btn = document.getElementById(btnMap[tool]);
+  if (tool === 'line')      btn.classList.add('active-green');
+  else if (tool === 'zone') btn.classList.add('active-orange');
+  else                       btn.classList.add('active');
+
+  // Canvas cursor
+  configCanvas.classList.toggle('draw-mode', tool !== 'select');
+
+  // Instructions
+  const help = document.getElementById('draw-help');
+  const helpTitle = document.getElementById('draw-help-title');
+  const helpText = document.getElementById('draw-help-text');
+  if (tool === 'line') {
+    help.classList.add('visible');
+    helpTitle.textContent = '📏 Draw Crossing Line';
+    helpTitle.style.color = 'var(--green)';
+    helpText.innerHTML = 'Click <strong>two points</strong> to define a counting line.<br>Objects crossing this line trigger IN/OUT events.';
+  } else if (tool === 'zone') {
+    help.classList.add('visible');
+    helpTitle.textContent = '⬡ Draw Detection Zone';
+    helpTitle.style.color = 'var(--orange)';
+    helpText.innerHTML = 'Click to add <strong>vertices</strong>.<br>Click near the <strong>first point</strong> (green dot) to close the polygon.';
+  } else {
+    help.classList.remove('visible');
+  }
+
+  redrawCanvas();
+}
+
+function freezeFrame() {
+  const sel = document.getElementById('config-camera-select');
+  const cameraId = sel ? parseInt(sel.value) : null;
+  if (!cameraId) { alert('Select a camera first.'); return; }
+
+  bgImg.src = cameraMediaUrl(cameraId, 'snapshot', `t=${Date.now()}`);
+  state.frozen = true;
+
+  document.getElementById('tool-freeze').classList.add('active');
+  redrawCanvas();
+}
+
+function redrawCanvas() {
+  if (!configCtx) return;
+  const ctx = configCtx;
+  const W = configCanvas.width;
+  const H = configCanvas.height;
+
+  ctx.clearRect(0, 0, W, H);
+
+  // Draw saved lines
+  state.lines.forEach((line, i) => {
+    const [a, b] = line;
+    ctx.save();
+    ctx.strokeStyle = '#00ff41';
+    ctx.lineWidth = 3;
+    ctx.shadowColor = '#00ff41';
+    ctx.shadowBlur = 10;
+    ctx.beginPath();
+    ctx.moveTo(a.x, a.y);
+    ctx.lineTo(b.x, b.y);
+    ctx.stroke();
+
+    // Direction arrow at midpoint
+    ctx.shadowBlur = 0;
+    const mx = (a.x + b.x) / 2;
+    const my = (a.y + b.y) / 2;
+    const angle = Math.atan2(b.y - a.y, b.x - a.x) - Math.PI / 2;
+
+    // Arrow head perpendicular to line (shows IN direction)
+    ctx.fillStyle = '#00ff41';
+    ctx.beginPath();
+    ctx.moveTo(mx + Math.cos(angle) * 14, my + Math.sin(angle) * 14);
+    ctx.lineTo(mx + Math.cos(angle - 2.5) * 8, my + Math.sin(angle - 2.5) * 8);
+    ctx.lineTo(mx + Math.cos(angle + 2.5) * 8, my + Math.sin(angle + 2.5) * 8);
+    ctx.fill();
+
+    // Label
+    ctx.fillStyle = 'rgba(0,0,0,0.7)';
+    ctx.fillRect(a.x - 2, a.y - 18, 36, 16);
+    ctx.fillStyle = '#00ff41';
+    ctx.font = 'bold 11px JetBrains Mono';
+    ctx.fillText('L' + (i + 1), a.x + 2, a.y - 6);
+
+    // Endpoints
+    [a, b].forEach(p => {
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 5, 0, Math.PI * 2);
+      ctx.fillStyle = '#00ff41';
+      ctx.fill();
+      ctx.strokeStyle = '#000';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    });
+
+    ctx.restore();
+  });
+
+  // Draw saved zones
+  state.zones.forEach((zone, i) => {
+    const isRestricted = !!state.zoneRestricted[i];
+    const zoneColor = isRestricted ? '#f85149' : '#ff6b35';
+    const zoneFill  = isRestricted ? 'rgba(248,81,73,0.15)' : 'rgba(255,107,53,0.12)';
+    const zoneLabel = isRestricted ? '🚫Z' + (i + 1) : 'Z' + (i + 1);
+
+    ctx.save();
+    ctx.fillStyle = zoneFill;
+    ctx.strokeStyle = zoneColor;
+    ctx.lineWidth = isRestricted ? 2.5 : 2;
+    ctx.shadowColor = zoneColor;
+    ctx.shadowBlur = isRestricted ? 12 : 6;
+    ctx.beginPath();
+    zone.forEach((p, j) => j === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Vertices
+    ctx.shadowBlur = 0;
+    zone.forEach(p => {
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 4, 0, Math.PI * 2);
+      ctx.fillStyle = zoneColor;
+      ctx.fill();
+      ctx.strokeStyle = '#000';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    });
+
+    // Zone label
+    const cx = zone.reduce((s, p) => s + p.x, 0) / zone.length;
+    const cy = zone.reduce((s, p) => s + p.y, 0) / zone.length;
+    const labelW = isRestricted ? 52 : 32;
+    ctx.fillStyle = 'rgba(0,0,0,0.75)';
+    ctx.fillRect(cx - labelW / 2, cy - 11, labelW, 22);
+    ctx.fillStyle = zoneColor;
+    ctx.font = 'bold 12px JetBrains Mono';
+    ctx.textAlign = 'center';
+    ctx.fillText(zoneLabel, cx, cy + 5);
+    ctx.textAlign = 'start';
+    ctx.restore();
+  });
+
+  // Draw in-progress shape
+  if (state.current.length > 0) {
+    ctx.save();
+    if (state.tool === 'line') {
+      ctx.strokeStyle = 'rgba(0,255,65,0.6)';
+      ctx.setLineDash([6, 4]);
+      ctx.lineWidth = 2;
+    } else {
+      ctx.strokeStyle = 'rgba(255,107,53,0.6)';
+      ctx.setLineDash([6, 4]);
+      ctx.lineWidth = 2;
+    }
+
+    // Connect existing points
+    ctx.beginPath();
+    state.current.forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+
+    // Preview line to mouse
+    if (state.mousePos) {
+      ctx.lineTo(state.mousePos.x, state.mousePos.y);
+    }
+    ctx.stroke();
+
+    // Draw points
+    state.current.forEach((p, i) => {
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, i === 0 ? 8 : 5, 0, Math.PI * 2);
+      ctx.fillStyle = i === 0 ?
+        (state.tool === 'line' ? '#00ff41' : '#ff6b35') :
+        '#ffffff';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(0,0,0,0.5)';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    });
+
+    // Close indicator for zones
+    if (state.tool === 'zone' && state.current.length > 2 && state.mousePos) {
+      const start = state.current[0];
+      const dist = Math.hypot(state.mousePos.x - start.x, state.mousePos.y - start.y);
+      if (dist < 20) {
+        ctx.beginPath();
+        ctx.arc(start.x, start.y, 12, 0, Math.PI * 2);
+        ctx.strokeStyle = '#ff6b35';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([]);
+        ctx.stroke();
+      }
+    }
+
+    ctx.restore();
+  }
+}
+
+function updateShapeLists() {
+  const linesList = document.getElementById('lines-list');
+  const zonesList = document.getElementById('zones-list');
+
+  let linesHtml = '';
+  state.lines.forEach((line, i) => {
+    linesHtml += `<div class="shape-item">
+      <div class="shape-icon" style="background:var(--green-dim); color:var(--green);">L${i + 1}</div>
+      <span class="shape-name" style="color:var(--green);">Line ${i + 1}</span>
+      <span class="shape-pts">2 pts</span>
+      <button class="shape-delete" onclick="deleteLine(${i})">×</button>
+    </div>`;
+  });
+  linesHtml += `<div style="font-size:11px; color:var(--text-dim); padding-top:4px;">
+    Tip: Lines detect IN/OUT direction based on crossing side
+  </div>`;
+  linesList.innerHTML = linesHtml;
+
+  let zonesHtml = '';
+  state.zones.forEach((zone, i) => {
+    const isRestricted = !!state.zoneRestricted[i];
+    const iconBg   = isRestricted ? 'rgba(248,81,73,0.15)' : 'var(--orange-dim)';
+    const iconColor = isRestricted ? '#f85149' : 'var(--orange)';
+    const nameColor = isRestricted ? '#f85149' : 'var(--orange)';
+    zonesHtml += `<div class="shape-item" style="flex-wrap:wrap; gap:4px;">
+      <div class="shape-icon" style="background:${iconBg}; color:${iconColor};">Z${i + 1}</div>
+      <span class="shape-name" style="color:${nameColor};">Zone ${i + 1}</span>
+      <span class="shape-pts">${zone.length} pts</span>
+      <label title="Mark as restricted — alerts when someone enters" style="display:flex;align-items:center;gap:4px;font-size:11px;color:${isRestricted ? '#f85149' : 'var(--text-dim)'};cursor:pointer;margin-left:4px;">
+        <input type="checkbox" ${isRestricted ? 'checked' : ''} onchange="toggleZoneRestricted(${i}, this.checked)" style="accent-color:#f85149;cursor:pointer;">
+        🚫 Restricted
+      </label>
+      <button class="shape-delete" onclick="deleteZone(${i})">×</button>
+    </div>`;
+  });
+  zonesHtml += `<div style="font-size:11px; color:var(--text-dim); padding-top:4px;">
+    Tip: Mark a zone as <span style="color:#f85149;">🚫 Restricted</span> to trigger alerts when someone enters.
+  </div>`;
+  zonesList.innerHTML = zonesHtml;
+
+  // Update counts in headers
+  linesList.closest('.config-section').querySelector('.count').textContent = state.lines.length;
+  zonesList.closest('.config-section').querySelector('.count').textContent = state.zones.length;
+}
+
+function deleteLine(idx) {
+  state.lines.splice(idx, 1);
+  updateShapeLists();
+  redrawCanvas();
+}
+
+function deleteZone(idx) {
+  state.zones.splice(idx, 1);
+  state.zoneRestricted.splice(idx, 1);
+  state.zoneNames.splice(idx, 1);
+  updateShapeLists();
+  redrawCanvas();
+}
+
+function toggleZoneRestricted(idx, value) {
+  state.zoneRestricted[idx] = !!value;
+  updateShapeLists();
+  redrawCanvas();
+}
+
+function clearAll() {
+  if (confirm('Clear all lines and zones?')) {
+    state.lines = [];
+    state.zones = [];
+    state.zoneRestricted = [];
+    state.zoneNames = [];
+    state.current = [];
+    updateShapeLists();
+    redrawCanvas();
+  }
+}
+
+  // saveConfig() is defined further below — this stub is intentionally removed
+
+
+/* ════════ DASHBOARD: Draw overlays on camera cards ════════ */
+function drawDashboardOverlays() {
+  // Camera 1: line overlay
+  const c1 = document.getElementById('dash-canvas-1');
+  if (c1) {
+    const ctx = c1.getContext('2d');
+    ctx.clearRect(0, 0, 640, 360);
+    // Green crossing line
+    ctx.strokeStyle = '#00ff41'; ctx.lineWidth = 2;
+    ctx.shadowColor = '#00ff41'; ctx.shadowBlur = 6;
+    ctx.beginPath(); ctx.moveTo(80, 180); ctx.lineTo(560, 180); ctx.stroke();
+    ctx.shadowBlur = 0;
+    // Label
+    ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(78, 160, 28, 16);
+    ctx.fillStyle = '#00ff41'; ctx.font = 'bold 10px monospace'; ctx.fillText('L1', 82, 172);
+  }
+
+  // Camera 3: zone overlay
+  const c3 = document.getElementById('dash-canvas-3');
+  if (c3) {
+    const ctx = c3.getContext('2d');
+    ctx.clearRect(0, 0, 640, 360);
+    ctx.fillStyle = 'rgba(255,107,53,0.1)';
+    ctx.strokeStyle = '#ff6b35'; ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(100, 80); ctx.lineTo(400, 80); ctx.lineTo(420, 280);
+    ctx.lineTo(80, 280); ctx.closePath();
+    ctx.fill(); ctx.stroke();
+    ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(230, 165, 32, 18);
+    ctx.fillStyle = '#ff6b35'; ctx.font = 'bold 11px monospace'; ctx.fillText('Z1', 234, 179);
+  }
+}
+
+// Init
+// Init — drawDashboardOverlays is a no-op now; actual data loads via API
+// drawDashboardOverlays();
+
+/* ════════════════════════════════════════════════════════
+   API LAYER — JWT-AUTHENTICATED FETCH
+   ════════════════════════════════════════════════════════ */
+const API_BASE = '';
+
+function getToken()  { return localStorage.getItem('access_token'); }
+function setToken(t) { localStorage.setItem('access_token', t); }
+function clearToken(){ localStorage.removeItem('access_token'); }
+function cameraMediaUrl(cameraId, kind, extra = '') {
+  const token = encodeURIComponent(getToken() || '');
+  const sep = extra ? '&' : '';
+  return `/cameras/${cameraId}/${kind}?access_token=${token}${sep}${extra}`;
+}
+
+function showLoginModal() { document.getElementById('login-modal').classList.add('active'); }
+function hideLoginModal() { document.getElementById('login-modal').classList.remove('active'); }
+
+async function apiFetch(path, options = {}) {
+  const headers = { 'Content-Type': 'application/json', ...(options.headers || {}) };
+  if (getToken()) headers['Authorization'] = 'Bearer ' + getToken();
+  try {
+    const r = await fetch(API_BASE + path, { ...options, headers });
+    if (r.status === 401) { clearToken(); showLoginModal(); return null; }
+    if (!r.ok) {
+      const txt = await r.text();
+      throw new Error(txt || r.statusText);
+    }
+    const ct = r.headers.get('content-type') || '';
+    return ct.includes('application/json') ? r.json() : r.text();
+  } catch (err) {
+    if (err.name !== 'TypeError') console.error('API error:', path, err);
+    return null;
+  }
+}
+
+/* ════════ AUTH ════════ */
+async function doLogin() {
+  const username = document.getElementById('login-username').value.trim();
+  const password = document.getElementById('login-password').value;
+  const errEl = document.getElementById('login-error');
+  const btnEl = document.getElementById('login-btn');
+  errEl.textContent = '';
+  if (!username || !password) { errEl.textContent = 'Enter username and password.'; return; }
+  btnEl.disabled = true;
+  btnEl.textContent = 'Signing in…';
+  try {
+    const r = await fetch(API_BASE + '/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username, password }),
+    });
+    if (!r.ok) {
+      let msg = 'Invalid credentials.';
+      try { const d = await r.json(); msg = d.detail || msg; } catch(_) {}
+      errEl.textContent = msg;
+      return;
+    }
+    const data = await r.json();
+    setToken(data.access_token);
+    hideLoginModal();
+    loadAll();
+  } catch (e) {
+    errEl.textContent = 'Connection error. Is the server running?';
+  } finally {
+    btnEl.disabled = false;
+    btnEl.textContent = 'Sign In';
+  }
+}
+
+async function checkAuth() {
+  if (!getToken()) { showLoginModal(); return false; }
+  const me = await apiFetch('/auth/me');
+  if (!me) return false;
+  return true;
+}
+
+/* ════════ LOAD ALL DATA ════════ */
+async function loadAll() {
+  const ok = await checkAuth();
+  if (!ok) return;
+  loadDashboard();
+  loadCameras();
+  loadAIServices();
+  loadEvents();
+  loadSettings();
+  loadHealth();
+  loadOccupancy();
+  loadAllAlerts();
+  populateConfigCameraSelect();
+}
+
+/* ════════ OCCUPANCY ════════ */
+let _occData = [];   // cached occupancy array
+
+/* ════════ ALERT POLLING ════════ */
+let _lastZoneAlertId = 0;
+let _lastSchedAlertId = 0;
+
+async function loadAllAlerts() {
+  // ── Occupancy alerts ───────────────────────────────────────
+  const occAlerts = await apiFetch('/occupancy-alerts/?resolved=false&limit=50');
+  if (occAlerts) {
+    const badge = document.getElementById('occ-alert-badge');
+    const countEl = document.getElementById('occ-alert-count');
+    if (badge) badge.style.display = occAlerts.length ? 'inline-block' : 'none';
+    if (countEl) countEl.textContent = occAlerts.length;
+  }
+
+  // ── Zone alerts ────────────────────────────────────────────
+  const zoneData = await apiFetch('/zone-alerts/?resolved=false&limit=50');
+  if (zoneData) {
+    const badge = document.getElementById('zone-alert-badge');
+    const countEl = document.getElementById('zone-alert-count');
+    if (badge) badge.style.display = zoneData.length ? 'inline-block' : 'none';
+    if (countEl) countEl.textContent = zoneData.length;
+
+    // Toast for new zone alerts
+    const newest = zoneData[0];
+    if (newest && newest.alert_id > _lastZoneAlertId) {
+      _lastZoneAlertId = newest.alert_id;
+      _showBanner(`🚫 Restricted zone breach: ${newest.camera_code} — ${newest.zone_name || 'Zone'}`, '#f85149');
+    }
+  }
+
+  // ── Schedule alerts ────────────────────────────────────────
+  const schedData = await apiFetch('/schedule-alerts/?resolved=false&limit=50');
+  if (schedData) {
+    const badge = document.getElementById('sched-alert-badge');
+    const countEl = document.getElementById('sched-alert-count');
+    if (badge) badge.style.display = schedData.length ? 'inline-block' : 'none';
+    if (countEl) countEl.textContent = schedData.length;
+
+    const newest = schedData[0];
+    if (newest && newest.alert_id > _lastSchedAlertId) {
+      _lastSchedAlertId = newest.alert_id;
+      _showBanner(`🕐 Schedule alert [${newest.schedule_name}]: ${newest.camera_code} (${newest.ai_event_code})`, '#d29922');
+    }
+  }
+
+  // ── Update combined total-alerts stat card ─────────────────
+  const totalEl = document.getElementById('total-alerts');
+  if (totalEl) {
+    const occCount = occAlerts ? occAlerts.length : parseInt(document.getElementById('occ-alert-count')?.textContent || '0');
+    const zoneCount = zoneData ? zoneData.length : 0;
+    const schedCount = schedData ? schedData.length : 0;
+    totalEl.textContent = occCount + zoneCount + schedCount;
+  }
+}
+
+function _showBanner(msg, bg) {
+  const banner = document.getElementById('occ-alert-banner');
+  if (!banner) return;
+  banner.style.background = bg || 'var(--red)';
+  banner.textContent = msg;
+  banner.style.display = 'block';
+  clearTimeout(banner._t);
+  banner._t = setTimeout(() => { banner.style.display = 'none'; }, 8000);
+}
+
+async function loadOccupancy() {
+  const data = await apiFetch('/occupancy/');
+  if (!data) return;
+  _occData = data;
+
+  // Count active breaches
+  const breached = data.filter(d => d.is_breached);
+  const badge = document.getElementById('occ-alert-badge');
+  const countEl = document.getElementById('occ-alert-count');
+  if (badge) {
+    badge.style.display = breached.length ? 'inline-block' : 'none';
+    if (countEl) countEl.textContent = breached.length;
+  }
+
+  // Toast for newly breached cameras
+  if (breached.length) {
+    const names = breached.map(d => `${d.camera_code} (${d.occupancy}/${d.max_occupancy})`).join(', ');
+    _showBanner(`⚠ Occupancy breach: ${names}`, 'var(--red)');
+  }
+
+  // Update occupancy bars on camera cards if rendered
+  data.forEach(d => {
+    const bar = document.getElementById(`occ-bar-${d.camera_id}`);
+    const label = document.getElementById(`occ-label-${d.camera_id}`);
+    if (bar) {
+      const pct = Math.min(100, Math.round(d.occupancy / d.max_occupancy * 100));
+      bar.style.width = pct + '%';
+      bar.style.background = d.is_breached ? 'var(--red)' : pct > 70 ? 'var(--orange)' : 'var(--green)';
+    }
+    if (label) label.textContent = `${d.occupancy} / ${d.max_occupancy}`;
+  });
+}
+
+function _occForCamera(camera_id) {
+  return _occData.find(d => d.camera_id === camera_id);
+}
+
+/* ════════ DASHBOARD ════════ */
+async function loadDashboard() {
+  const [cameras, summary] = await Promise.all([
+    apiFetch('/cameras/'),
+    apiFetch('/ai-events-transactions/summary'),
+  ]);
+
+  if (summary) {
+    document.getElementById('total-in').textContent  = summary.in_count  ?? '—';
+    document.getElementById('total-out').textContent = summary.out_count ?? '—';
+  }
+
+  if (cameras && Array.isArray(cameras)) {
+    const online = cameras.filter(c => c.is_active).length;
+    const onlineEl = document.getElementById('cameras-online');
+    if (onlineEl) onlineEl.textContent = online;
+
+    const grid = document.getElementById('camera-grid-dashboard');
+    if (grid) {
+      grid.innerHTML = cameras.length === 0
+        ? '<div style="color:var(--text-dim);padding:20px;">No cameras configured yet.</div>'
+        : cameras.map(c => {
+            const occ = _occForCamera(c.camera_id);
+            const occPct = occ ? Math.min(100, Math.round(occ.occupancy / occ.max_occupancy * 100)) : 0;
+            const occColor = occ?.is_breached ? 'var(--red)' : occPct > 70 ? 'var(--orange)' : 'var(--green)';
+            return `
+          <div class="camera-feed-card" style="${occ?.is_breached ? 'border-color:var(--red);' : ''}">
+            <div class="camera-feed-header">
+              <span class="status-dot ${c.is_active ? 'online' : 'offline'}"></span>
+              <span class="cam-name">${c.camera_code} — ${c.camera_name}</span>
+              <span class="cam-status ${c.is_active ? 'live' : 'offline'}">● ${c.is_active ? 'ACTIVE' : 'OFFLINE'}</span>
+              ${occ?.is_breached ? '<span style="background:var(--red);color:#fff;font-size:10px;font-weight:700;padding:2px 7px;border-radius:10px;margin-left:auto;">⚠ OVER LIMIT</span>' : ''}
+            </div>
+            <div class="camera-viewport">
+              <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='640' height='360'%3E%3Crect fill='%23111827' width='640' height='360'/%3E%3Ctext x='320' y='180' text-anchor='middle' fill='%23334155' font-family='monospace' font-size='14'%3E${encodeURIComponent(c.camera_code)}%3C/text%3E%3C/svg%3E" alt="${c.camera_name}">
+              <div class="cam-overlay-stats">
+                ${occ?.has_in_out ? `
+                  <div class="cam-overlay-stat"><div class="val" style="color:var(--green);">${occ.in_count}</div><div class="lbl">IN</div></div>
+                  <div class="cam-overlay-stat"><div class="val" style="color:var(--orange);">${occ.out_count}</div><div class="lbl">OUT</div></div>
+                ` : ''}
+                ${occ?.has_occupancy_service ? `
+                  <div class="cam-overlay-stat"><div class="val" style="color:${occColor};">${occ.occupancy}</div><div class="lbl">OCC</div></div>
+                ` : ''}
+                ${!occ || (!occ.has_in_out && !occ.has_occupancy_service) ? `
+                  <div class="cam-overlay-stat"><div class="val" style="color:var(--text-dim); font-size:12px;">No AI Service</div></div>
+                ` : ''}
+              </div>
+            </div>
+            ${occ?.has_occupancy_service ? `
+            <div style="padding:6px 12px 4px; font-size:11px; color:var(--text-dim); display:flex; justify-content:space-between; align-items:center;">
+              <span>Occupancy</span>
+              <span id="occ-label-${c.camera_id}">${occ.occupancy} / ${occ.max_occupancy}</span>
+            </div>
+            <div style="margin:0 12px 8px; height:5px; background:var(--border); border-radius:4px; overflow:hidden;">
+              <div id="occ-bar-${c.camera_id}" style="height:100%; width:${occPct}%; background:${occColor}; border-radius:4px; transition:width .4s;"></div>
+            </div>` : ''}
+            <div class="camera-feed-actions">
+              <button class="btn btn-sm btn-ghost" onclick="navigateTo('configure')">⚙️ Configure</button>
+              <button class="btn btn-sm btn-ghost" onclick="fetchSnapshot(${c.camera_id})">📸 Snapshot</button>
+            </div>
+          </div>`;
+          }).join('');
+    }
+  }
+
+  // Load occupancy after cameras rendered
+  await loadOccupancy();
+  await loadAllAlerts();
+}
+
+/* ════════ CAMERAS TABLE ════════ */
+async function loadCameras() {
+  const [cameras, services, mappings] = await Promise.all([
+    apiFetch('/cameras/'),
+    apiFetch('/ai-services/'),
+    apiFetch('/ai-camera-mappings/'),
+  ]);
+  if (!cameras) return;
+  const tbody = document.getElementById('cameras-tbody');
+  if (!tbody) return;
+  const countEl = document.querySelector('#page-cameras .count');
+  if (countEl) countEl.textContent = cameras.length + ' cameras';
+
+  const visibleServices = (services || []).filter(s =>
+    ['IN_OUT_COUNT', 'OCCUPANCY_ALERT'].includes(s.ai_code)
+  );
+  const inOutService = visibleServices.find(s => s.ai_code === 'IN_OUT_COUNT');
+  const mapped = new Map();
+  (mappings || []).forEach(m => mapped.set(`${m.camera_id}:${m.ai_id}`, m));
+  const serviceName = s => s.ai_code === 'IN_OUT_COUNT' ? 'In/Out' : s.ai_code === 'OCCUPANCY_ALERT' ? 'Occupancy' : (s.ai_name || s.ai_code);
+  const serviceChips = camera => visibleServices.length === 0
+    ? '<span class="camera-chip">No services</span>'
+    : `<div class="camera-chip-list">${
+        visibleServices.map(s => {
+          const assignment = mapped.get(`${camera.camera_id}:${s.ai_id}`);
+          return `<label class="camera-chip ${assignment ? 'assigned' : ''}" style="cursor:pointer;">
+            <input type="checkbox" ${assignment ? 'checked' : ''} onchange="toggleCameraAIService(${camera.camera_id}, ${s.ai_id}, this.checked)" style="accent-color:#00ff41; margin-right:4px;">
+            ${serviceName(s)}
+          </label>`;
+        }).join('')
+      }</div>`;
+
+  tbody.innerHTML = cameras.length === 0
+    ? '<tr><td colspan="7" style="color:var(--text-dim); text-align:center; padding:20px;">No cameras yet. Click + Add Camera.</td></tr>'
+    : cameras.map(c => {
+      const hasInOut = inOutService && mapped.has(`${c.camera_id}:${inOutService.ai_id}`);
+      return `
+      <tr>
+        <td style="font-weight:600; color:var(--text-bright);">${c.camera_name}</td>
+        <td class="td-mono">${c.camera_code}</td>
+        <td class="td-mono">${c.ip_address || '—'}:${c.camera_port || '—'}</td>
+        <td>${c.channel_no ?? '—'}</td>
+        <td><span class="td-status"><span class="status-dot ${c.is_active ? 'online' : 'offline'}"></span> ${c.is_active ? 'Online' : 'Offline'}</span></td>
+        <td>${serviceChips(c)}</td>
+        <td>
+          <button class="btn btn-sm btn-success" onclick="recordInOutEvent(${c.camera_id}, 'IN')" ${hasInOut ? '' : 'disabled title="Assign In/Out service first" style="opacity:.45;cursor:not-allowed;"'}>IN</button>
+          <button class="btn btn-sm btn-orange" onclick="recordInOutEvent(${c.camera_id}, 'OUT')" ${hasInOut ? 'style="margin-left:4px;"' : 'disabled title="Assign In/Out service first" style="margin-left:4px;opacity:.45;cursor:not-allowed;"'}>OUT</button>
+          <button class="btn btn-sm btn-ghost" onclick="navigateTo('configure')">Configure</button>
+          <button class="btn btn-sm btn-danger" onclick="deleteCamera(${c.camera_id})" style="margin-left:4px;">Delete</button>
+        </td>
+      </tr>`;
+    }).join('');
+}
+
+async function recordInOutEvent(cameraId, direction) {
+  const res = await apiFetch('/ai-events-transactions/in-out', {
+    method: 'POST',
+    body: JSON.stringify({ camera_id: cameraId, direction }),
+  });
+  if (res) {
+    loadEvents();
+    loadDashboard();
+    loadOccupancy();
+  } else {
+    alert('Could not record event. Assign the In/Out service to this camera first.');
+  }
+}
+
+async function toggleCameraAIService(cameraId, aiId, enabled) {
+  const mappings = await apiFetch(`/ai-camera-mappings/by-camera/${cameraId}`);
+  if (!mappings) return;
+  const existing = mappings.find(m => m.ai_id === aiId);
+
+  if (enabled && !existing) {
+    await apiFetch('/ai-camera-mappings/', {
+      method: 'POST',
+      body: JSON.stringify({ camera_id: cameraId, ai_id: aiId, cloud_push_enabled: false }),
+    });
+  } else if (!enabled && existing) {
+    await apiFetch(`/ai-camera-mappings/${existing.ai_cam_map_id}`, { method: 'DELETE' });
+  }
+
+  loadCameras();
+  loadDashboard();
+  loadEvents();
+}
+
+/* ════════ AI SERVICES ════════ */
+const _svcIcons = ['📏','⬡','↕️','👥','🔍','🧠','🎯','📡'];
+const _svcColors = [
+  ['var(--green-dim)','var(--green)'],
+  ['var(--orange-dim)','var(--orange)'],
+  ['var(--accent-dim)','var(--accent)'],
+  ['var(--purple-dim)','var(--purple)'],
+  ['var(--cyan-dim)','var(--cyan)'],
+  ['var(--red-dim)','var(--red)'],
+];
+async function loadAIServices() {
+  const services = await apiFetch('/ai-services/');
+  if (!services) return;
+  const grid = document.getElementById('ai-services-grid');
+  if (!grid) return;
+  grid.innerHTML = services.length === 0
+    ? '<div style="color:var(--text-dim);padding:20px;">No AI services configured yet.</div>'
+    : services.map((s, i) => {
+        const [bg, fg] = _svcColors[i % _svcColors.length];
+        const code = s.ai_code || s.ai_service_code || '';
+        const name = s.ai_name || s.ai_service_name || code || 'AI Service';
+        const desc = s.ai_description || s.description || '';
+        const eventCodes = Array.isArray(s.additional_info?.event_codes)
+          ? s.additional_info.event_codes.join(' / ')
+          : '';
+        const icon = code === 'IN_OUT_COUNT' ? '↕' : _svcIcons[i % _svcIcons.length];
+        return `
+          <div class="ai-service-card">
+            <div class="svc-header">
+              <div class="svc-icon" style="background:${bg}; color:${fg};">${icon}</div>
+              <div>
+                <div class="svc-name">${name}</div>
+                <div class="svc-code">${code}</div>
+              </div>
+            </div>
+            <div class="svc-desc">${desc}</div>
+            ${eventCodes ? `<div class="camera-chip-list"><span class="camera-chip">${eventCodes}</span></div>` : ''}
+          </div>`;
+      }).join('');
+}
+
+/* ════════ SIMULATE EVENT (for testing) ════════ */
+async function simulateEvent(direction) {
+  // Pick the first active camera
+  const cameras = await apiFetch('/cameras/');
+  if (!cameras || cameras.length === 0) {
+    _showBanner('⚠ No cameras configured. Add a camera first.', 'var(--orange)');
+    return;
+  }
+  const cam = cameras.find(c => c.is_active) || cameras[0];
+  const r = await apiFetch('/ai-events-transactions/in-out', {
+    method: 'POST',
+    body: JSON.stringify({ camera_id: cam.camera_id, direction, is_cloud_push: false }),
+  });
+  if (r) {
+    _showBanner(`✅ Test ${direction} event fired → ${cam.camera_code}`, 'var(--green)');
+    await loadEvents();
+    await loadOccupancy();
+    await loadAllAlerts();
+  } else {
+    _showBanner(`❌ Failed to fire test ${direction} event. Is IN_OUT_COUNT mapped to a camera?`, 'var(--red)');
+  }
+}
+
+/* ════════ EVENTS ════════ */
+let _lastEventId = 0;
+async function loadEvents() {
+  const [events, summary, occupancyAlerts, zoneAlerts, scheduleAlerts] = await Promise.all([
+    apiFetch('/ai-events-transactions/?limit=30'),
+    apiFetch('/ai-events-transactions/summary'),
+    apiFetch('/occupancy-alerts/?resolved=false&limit=50'),
+    apiFetch('/zone-alerts/?resolved=false&limit=50'),
+    apiFetch('/schedule-alerts/?resolved=false&limit=50'),
+  ]);
+  if (summary) {
+    const inCount = summary.in_count ?? 0;
+    const outCount = summary.out_count ?? 0;
+    const total = Math.max(inCount + outCount, 1);
+    const insideNow = Math.max(inCount - outCount, 0);
+    document.getElementById('events-total-in').textContent = inCount;
+    document.getElementById('events-total-out').textContent = outCount;
+    document.getElementById('events-inside-now').textContent = insideNow;
+    document.getElementById('events-in-type-count').textContent = inCount;
+    document.getElementById('events-out-type-count').textContent = outCount;
+    document.getElementById('events-in-bar').style.width = Math.round((inCount / total) * 100) + '%';
+    document.getElementById('events-out-bar').style.width = Math.round((outCount / total) * 100) + '%';
+  }
+  const alertCount =
+    (Array.isArray(occupancyAlerts) ? occupancyAlerts.length : 0) +
+    (Array.isArray(zoneAlerts) ? zoneAlerts.length : 0) +
+    (Array.isArray(scheduleAlerts) ? scheduleAlerts.length : 0);
+  const alertsEl = document.getElementById('events-total-alerts');
+  if (alertsEl) alertsEl.textContent = alertCount;
+
+  if (!events || !Array.isArray(events)) return;
+  const list = document.getElementById('event-list');
+  if (!list) return;
+  list.innerHTML = events.length === 0
+    ? '<div style="color:var(--text-dim); padding:20px; text-align:center;">No IN/OUT events yet. Events appear here when PERSON_IN or PERSON_OUT is posted.</div>'
+    : events.map(ev => {
+        const d = new Date(ev.event_time || ev.created_time);
+        const t = isNaN(d) ? '—' : d.toLocaleTimeString('en-IN', { hour12: false, timeZone: 'Asia/Kolkata' });
+        const code = ev.ai_event_code || ev.event_code || 'EVENT';
+        const codeUpper = code.toUpperCase();
+        const type = codeUpper.includes('OUT') ? 'out'
+                   : codeUpper.includes('IN') ? 'in'
+                   : codeUpper.includes('ZONE') ? 'zone'
+                   : 'count';
+        const label = type === 'in' ? 'IN' : type === 'out' ? 'OUT' : codeUpper;
+        return `<div class="event-row">
+          <span class="event-time">${t}</span>
+          <span class="event-type-badge ${type}">${label}</span>
+          <span>${codeUpper}</span>
+          <span class="td-mono" style="font-size:11px;">${ev.camera_code || (ev.camera_id ? 'CAM-' + ev.camera_id : '—')}</span>
+          <span style="font-size:11px; color:var(--text-dim);">${ev.is_cloud_push ? 'Cloud' : 'Local'}</span>
+        </div>`;
+      }).join('');
+}
+
+/* ════════ SETTINGS ════════ */
+let _panelId = null, _cloudId = null;
+
+async function loadSettings() {
+  const [panels, clouds] = await Promise.all([
+    apiFetch('/panels/'),
+    apiFetch('/cloud-integrations/'),
+  ]);
+  if (panels && panels.length > 0) {
+    const p = panels[0];
+    _panelId = p.panel_id;
+    document.getElementById('panel-number').value = p.panel_number || '';
+    document.getElementById('panel-name').value   = p.panel_name   || '';
+    document.getElementById('panel-mac').value    = p.mac_address  || '';
+  }
+  if (clouds && clouds.length > 0) {
+    const c = clouds[0];
+    _cloudId = c.cloud_details_id;
+    document.getElementById('cloud-name').value     = c.cloud_name  || '';
+    document.getElementById('cloud-url').value      = c.server_url  || '';
+    document.getElementById('cloud-port').value     = c.port        || '';
+    const sel = document.getElementById('cloud-protocol');
+    if (sel) {
+      Array.from(sel.options).forEach(o => { o.selected = (o.value === c.protocol); });
+    }
+  }
+}
+
+async function savePanelInfo() {
+  const name = document.getElementById('panel-name').value.trim();
+  if (!name) return;
+  if (_panelId) {
+    await apiFetch(`/panels/${_panelId}`, { method: 'PUT', body: JSON.stringify({ panel_name: name }) });
+  }
+}
+
+/* ════════ SCHEDULE CONFIG ════════ */
+async function loadScheduleList() {
+  const list = document.getElementById('sched-list');
+  if (!list) return;
+  const schedules = await apiFetch('/schedule-configs/');
+  if (!schedules) return;
+  if (schedules.length === 0) {
+    list.innerHTML = '<div style="color:var(--text-dim); font-size:12px;">No schedules yet. Add one above.</div>';
+    return;
+  }
+  const dayNames = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  list.innerHTML = schedules.map(sc => {
+    const daysLabel = (sc.days || []).length === 7
+      ? 'Every day'
+      : (sc.days || []).map(d => dayNames[d]).join(', ');
+    const camsLabel = !sc.camera_ids || sc.camera_ids.length === 0
+      ? 'All cameras'
+      : `Cameras: ${sc.camera_ids.join(', ')}`;
+    return `<div style="display:flex; align-items:center; gap:10px; padding:8px 10px; background:var(--surface2); border-radius:6px; border:1px solid var(--border);">
+      <span style="font-size:18px;">🔒</span>
+      <div style="flex:1;">
+        <div style="font-size:13px; font-weight:600; color:var(--text-bright);">${sc.name}</div>
+        <div style="font-size:11px; color:var(--text-dim);">
+          ${sc.start_time} → ${sc.end_time} &nbsp;|&nbsp; ${daysLabel} &nbsp;|&nbsp; ${camsLabel}
+        </div>
+      </div>
+      <label style="display:flex; align-items:center; gap:4px; font-size:11px; cursor:pointer;">
+        <input type="checkbox" ${sc.enabled ? 'checked' : ''} onchange="toggleSchedule(${sc.schedule_id}, this.checked)" style="accent-color:#58a6ff;">
+        Enabled
+      </label>
+      <button class="btn btn-sm btn-danger" onclick="deleteSchedule(${sc.schedule_id})" style="padding:2px 8px; font-size:11px;">✕</button>
+    </div>`;
+  }).join('');
+}
+
+async function addSchedule() {
+  const name  = document.getElementById('sched-name').value.trim();
+  const start = document.getElementById('sched-start').value;
+  const end   = document.getElementById('sched-end').value;
+  if (!name || !start || !end) { alert('Fill in name, start time, and end time.'); return; }
+
+  const checkedDays = Array.from(
+    document.querySelectorAll('#sched-days input[type=checkbox]:checked')
+  ).map(cb => parseInt(cb.value));
+
+  const res = await apiFetch('/schedule-configs/', {
+    method: 'POST',
+    body: JSON.stringify({ name, start_time: start, end_time: end, days: checkedDays }),
+  });
+  if (res) {
+    document.getElementById('sched-name').value = '';
+    loadScheduleList();
+  }
+}
+
+async function toggleSchedule(id, enabled) {
+  await apiFetch(`/schedule-configs/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify({ enabled }),
+  });
+}
+
+async function deleteSchedule(id) {
+  if (!confirm('Delete this schedule?')) return;
+  const res = await apiFetch(`/schedule-configs/${id}`, { method: 'DELETE' });
+  if (res !== null) loadScheduleList();
+}
+
+async function saveCloudConfig() {
+  const data = {
+    cloud_name: document.getElementById('cloud-name').value.trim(),
+    server_url: document.getElementById('cloud-url').value.trim(),
+    port: parseInt(document.getElementById('cloud-port').value) || 0,
+    protocol: document.getElementById('cloud-protocol').value,
+    base_path: '/',
+  };
+  if (_cloudId) {
+    await apiFetch(`/cloud-integrations/${_cloudId}`, { method: 'PUT', body: JSON.stringify(data) });
+  } else {
+    const res = await apiFetch('/cloud-integrations/', { method: 'POST', body: JSON.stringify(data) });
+    if (res) _cloudId = res.cloud_details_id;
+  }
+}
+
+/* ════════ HEALTH ════════ */
+async function loadHealth() {
+  const h = await apiFetch('/health');
+  if (!h) return;
+  const cpuEl  = document.getElementById('nav-cpu');
+  const ramEl  = document.getElementById('nav-ram');
+  const tempEl = document.getElementById('nav-temp');
+  if (cpuEl) {
+    cpuEl.textContent = h.cpu_percent != null ? h.cpu_percent + '%' : '—';
+    cpuEl.className = 'value' + (h.cpu_percent > 70 ? ' critical' : h.cpu_percent > 50 ? ' warn' : '');
+  }
+  if (ramEl) {
+    ramEl.textContent = h.ram_used_gb != null ? h.ram_used_gb + 'G / ' + h.ram_total_gb + 'G' : '—';
+  }
+  if (tempEl) {
+    tempEl.textContent = h.temp_celsius != null ? h.temp_celsius + '°C' : '—';
+    tempEl.className = 'value' + (h.temp_celsius > 65 ? ' critical' : h.temp_celsius > 55 ? ' warn' : '');
+  }
+}
+
+/* ════════ ADD CAMERA ════════ */
+async function submitAddCamera() {
+  const errEl = document.getElementById('add-cam-error');
+  errEl.textContent = '';
+  const data = {
+    camera_name: document.getElementById('add-cam-name').value.trim(),
+    camera_code: document.getElementById('add-cam-code').value.trim().toUpperCase(),
+    ip_address:  document.getElementById('add-cam-ip').value.trim(),
+    rtsp_link:   document.getElementById('add-cam-rtsp').value.trim(),
+    channel_no:  parseInt(document.getElementById('add-cam-channel').value) || 1,
+    camera_port: parseInt(document.getElementById('add-cam-port').value) || 554,
+    http_port:   parseInt(document.getElementById('add-cam-http').value) || 80,
+  };
+  if (!data.camera_name || !data.camera_code) { errEl.textContent = 'Name and Code are required.'; return; }
+  try {
+    const res = await apiFetch('/cameras/', { method: 'POST', body: JSON.stringify(data) });
+    if (res) {
+      closeModal('add-camera-modal');
+      loadCameras();
+      loadDashboard();
+      populateConfigCameraSelect();
+    }
+  } catch (e) {
+    errEl.textContent = e.message || 'Failed to add camera.';
+  }
+}
+
+async function deleteCamera(cameraId) {
+  if (!confirm('Delete this camera?')) return;
+  await apiFetch(`/cameras/${cameraId}?hard_delete=false`, { method: 'DELETE' });
+  loadCameras();
+  loadDashboard();
+}
+
+/* ════════ CONFIGURE PAGE ════════ */
+async function populateConfigCameraSelect() {
+  const sel = document.getElementById('config-camera-select');
+  if (!sel) return;
+  const cameras = await apiFetch('/cameras/');
+  if (!cameras) return;
+  sel.innerHTML = cameras.length === 0
+    ? '<option value="">No cameras</option>'
+    : cameras.map(c => `<option value="${c.camera_id}">${c.camera_code} — ${c.camera_name}</option>`).join('');
+  if (cameras.length > 0) onCameraSelectChange();
+}
+
+async function onCameraSelectChange() {
+  const sel = document.getElementById('config-camera-select');
+  const cameraId = sel ? parseInt(sel.value) : null;
+
+  // Reset canvas state
+  state.lines = [];
+  state.zones = [];
+  state.zoneRestricted = [];
+  state.zoneNames = [];
+  state.current = [];
+  redrawCanvas();
+  updateShapeLists();
+
+  if (!cameraId) return;
+
+  bgImg.onerror = () => {
+    bgImg.src = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1280' height='720'%3E%3Crect fill='%23111827' width='1280' height='720'/%3E%3Ctext x='640' y='350' text-anchor='middle' fill='%23f85149' font-family='monospace' font-size='18'%3ECamera stream unavailable%3C/text%3E%3Ctext x='640' y='380' text-anchor='middle' fill='%236e7a8a' font-family='monospace' font-size='14'%3ECheck RTSP URL and ffmpeg installation%3C/text%3E%3C/svg%3E";
+  };
+  bgImg.src = cameraMediaUrl(cameraId, 'stream', `fps=8&t=${Date.now()}`);
+  state.frozen = false;
+  document.getElementById('tool-freeze')?.classList.remove('active');
+
+  // Load config and service settings in parallel
+  const [data, mappings, services] = await Promise.all([
+    apiFetch(`/camera-config/${cameraId}`),
+    apiFetch(`/ai-camera-mappings/by-camera/${cameraId}`),
+    apiFetch('/ai-services/'),
+  ]);
+
+  if (!data) return;
+
+  // API returns flat fields: data.lines, data.zones (CameraConfigResponse)
+  const W = configCanvas ? configCanvas.width : 1280;
+  const H = configCanvas ? configCanvas.height : 720;
+
+  // Restore lines — stored as normalized {x,y} points
+  if (Array.isArray(data.lines)) {
+    state.lines = data.lines.map(line =>
+      Array.isArray(line)
+        ? line.map(p => ({ x: p.x * W, y: p.y * H }))
+        : []
+    ).filter(l => l.length === 2);
+  }
+
+  // Restore zones — new format: {points, restricted, name} ; old: array of points
+  if (Array.isArray(data.zones)) {
+    data.zones.forEach(z => {
+      if (Array.isArray(z)) {
+        // old format — plain array of normalized points
+        state.zones.push(z.map(p => ({ x: p.x * W, y: p.y * H })));
+        state.zoneRestricted.push(false);
+        state.zoneNames.push('');
+      } else if (z && Array.isArray(z.points)) {
+        // new format — {points, restricted, name}
+        state.zones.push(z.points.map(p => ({ x: p.x * W, y: p.y * H })));
+        state.zoneRestricted.push(!!z.restricted);
+        state.zoneNames.push(z.name || '');
+      }
+    });
+  }
+
+  redrawCanvas();
+  updateShapeLists();
+
+  // Render service-specific config fields
+  renderConfigPanel(data, mappings || [], services || []);
+}
+
+function renderConfigPanel(cfg, mappings, services) {
+  const section = document.getElementById('config-ai-settings');
+  const body    = document.getElementById('config-ai-settings-body');
+  if (!section || !body) return;
+
+  const assignedIds = new Set(mappings.map(m => m.ai_id));
+  const assignedCodes = new Set(
+    services.filter(s => assignedIds.has(s.ai_id)).map(s => s.ai_code)
+  );
+
+  const hasInOut    = assignedCodes.has('IN_OUT_COUNT');
+  const hasOccupancy = assignedCodes.has('OCCUPANCY_ALERT');
+
+  if (!hasInOut && !hasOccupancy) {
+    section.style.display = 'none';
+    return;
+  }
+
+  section.style.display = '';
+  let html = '';
+
+  // Show active services badge
+  const badges = [];
+  if (hasInOut)     badges.push('<span style="background:var(--green-dim);color:var(--green);padding:2px 8px;border-radius:4px;font-size:10px;font-weight:700;">IN/OUT COUNT</span>');
+  if (hasOccupancy) badges.push('<span style="background:var(--red-dim);color:var(--red);padding:2px 8px;border-radius:4px;font-size:10px;font-weight:700;">OCCUPANCY ALERT</span>');
+  html += `<div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:10px;">${badges.join('')}</div>`;
+
+  // Occupancy threshold — only if OCCUPANCY_ALERT is assigned
+  if (hasOccupancy) {
+    html += `
+    <div class="form-group">
+      <label class="form-label">Max Occupancy</label>
+      <input class="form-input" type="number" id="cfg-max-occ" value="${cfg.max_occupancy ?? 20}" min="1" max="999">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Alert Cooldown (sec)</label>
+      <input class="form-input" type="number" id="cfg-cooldown" value="${cfg.alert_cooldown ?? 30}" min="5" max="3600">
+    </div>`;
+  }
+
+  // Confidence threshold — for any active service
+  html += `
+  <div class="form-group">
+    <label class="form-label">Confidence Threshold</label>
+    <input class="form-input" type="number" id="cfg-confidence" value="${cfg.confidence_threshold ?? 0.55}" min="0.1" max="1.0" step="0.05">
+  </div>`;
+
+  // Direction controls — only if IN_OUT_COUNT is assigned
+  if (hasInOut) {
+    const swapped  = cfg.swap_direction  ?? false;
+    const showDir  = cfg.show_direction  ?? true;
+    html += `
+    <div style="border-top:1px solid var(--border);padding-top:10px;margin-top:4px;">
+      <div style="font-size:11px;font-weight:700;color:var(--text-dim);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px;">↕️ Line Direction</div>
+      <div class="toggle-wrap">
+        <span class="toggle-label">Swap IN/OUT direction</span>
+        <div class="toggle ${swapped ? 'on' : ''}" id="cfg-swap-dir" onclick="this.classList.toggle('on')"><div class="thumb"></div></div>
+      </div>
+      <div class="toggle-wrap">
+        <span class="toggle-label">Show direction arrow</span>
+        <div class="toggle ${showDir ? 'on' : ''}" id="cfg-show-dir" onclick="this.classList.toggle('on')"><div class="thumb"></div></div>
+      </div>
+    </div>`;
+  }
+
+  body.innerHTML = html;
+}
+
+async function saveConfig() {
+  const sel = document.getElementById('config-camera-select');
+  const cameraId = sel ? parseInt(sel.value) : null;
+  if (!cameraId) { alert('Select a camera first.'); return; }
+
+  const W = configCanvas ? configCanvas.width : 1280;
+  const H = configCanvas ? configCanvas.height : 720;
+  const normalize = pts => pts.map(p => ({ x: +(p.x / W).toFixed(4), y: +(p.y / H).toFixed(4) }));
+
+  // Gather optional threshold/direction fields (rendered only when relevant service is assigned)
+  const maxOccEl    = document.getElementById('cfg-max-occ');
+  const cooldownEl  = document.getElementById('cfg-cooldown');
+  const confEl      = document.getElementById('cfg-confidence');
+  const swapDirEl   = document.getElementById('cfg-swap-dir');
+  const showDirEl   = document.getElementById('cfg-show-dir');
+
+  // Build payload — only include fields that are visible/applicable
+  const body = {
+    lines: state.lines.map(l => normalize(l)),
+    zones: state.zones.map((z, i) => ({
+      points: normalize(z),
+      restricted: !!state.zoneRestricted[i],
+      name: state.zoneNames[i] || `Zone ${i + 1}`,
+    })),
+  };
+
+  if (maxOccEl)   body.max_occupancy          = parseInt(maxOccEl.value)  || 20;
+  if (cooldownEl) body.alert_cooldown          = parseInt(cooldownEl.value) || 30;
+  if (confEl)     body.confidence_threshold    = parseFloat(confEl.value)  || 0.55;
+  if (swapDirEl)  body.swap_direction          = swapDirEl.classList.contains('on');
+  if (showDirEl)  body.show_direction          = showDirEl.classList.contains('on');
+
+  const res = await apiFetch(`/camera-config/${cameraId}`, {
+    method: 'PUT',
+    body: JSON.stringify(body),
+  });
+  if (res) {
+    const restrictedCount = state.zoneRestricted.filter(Boolean).length;
+    alert(`Configuration saved!\n${state.lines.length} line(s), ${state.zones.length} zone(s)` +
+      (restrictedCount ? ` (${restrictedCount} restricted)` : ''));
+  }
+}
+
+/* ════════ SNAPSHOT ════════ */
+async function fetchSnapshot(cameraId) {
+  window.open(cameraMediaUrl(cameraId, 'snapshot', `t=${Date.now()}`), '_blank');
+}
+
+/* ════════ POLLING ════════ */
+setInterval(() => {
+  if (getToken()) {
+    const activePage = document.querySelector('.page.active')?.id;
+    if (activePage === 'page-events') loadEvents();
+    if (activePage === 'page-dashboard') loadDashboard();
+    loadHealth();
+    loadOccupancy();    // always poll occupancy for alerts
+    loadAllAlerts();    // zone + schedule alerts
+  }
+}, 5000);
+
+/* ════════ KEYBOARD SHORTCUTS ════════ */
+document.addEventListener('keydown', (e) => {
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+  switch(e.key) {
+    case '1': navigateTo('dashboard'); break;
+    case '2': navigateTo('cameras'); break;
+    case '3': navigateTo('configure'); break;
+    case '4': navigateTo('ai-services'); break;
+    case '5': navigateTo('events'); break;
+    case '6': navigateTo('settings'); break;
+    case 'l': case 'L': if (document.querySelector('.page.active')?.id === 'page-configure') setTool('line'); break;
+    case 'z': case 'Z': if (document.querySelector('.page.active')?.id === 'page-configure') setTool('zone'); break;
+    case 'Escape': setTool('select'); state.current = []; redrawCanvas(); break;
+  }
+});
+
+/* ════════ INIT ════════ */
+(async () => {
+  updateClock();
+
+  // Enter key on login inputs
+  ['login-username', 'login-password'].forEach(id => {
+    document.getElementById(id)?.addEventListener('keydown', e => {
+      if (e.key === 'Enter') doLogin();
+    });
+  });
+
+  const ok = await checkAuth();
+  if (ok) loadAll();
+})();
+
+</script>
+</body>
+</html>
